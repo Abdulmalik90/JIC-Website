@@ -671,35 +671,22 @@ ad-banner {
     border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-/* iOS status bar / safe area — follows the existing theme */
+/* Shared PWA safe area: applied once per header. */
 :root { --status-bar-bg: #ffffff; color-scheme: light; }
 :root[data-theme="dark"] { --status-bar-bg: #1e1e1e; color-scheme: dark; }
 html { background-color: var(--status-bar-bg); }
+app-header { padding-top: 0; background-color: var(--status-bar-bg); }
 .elegant-header { padding-top: env(safe-area-inset-top, 0px); }
 .elegant-header::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
+    content: ""; position: absolute; inset: 0 0 auto;
     height: env(safe-area-inset-top, 0px);
-    background: var(--status-bar-bg);
-    pointer-events: none;
+    background: var(--status-bar-bg); pointer-events: none;
 }
 .notif-panel { top: calc(85px + env(safe-area-inset-top, 0px)); }
-
-/* Global Safe Area */
-html {
-    background-color: var(--bg-color);
+.general-article-page { background-color: var(--bg-color); }
+.general-article-page .article-header {
+    padding-top: calc(15px + env(safe-area-inset-top, 0px));
 }
-
-:root {
-    --status-bar-color: #ffffff;
-}
-
-[data-theme="dark"] {
-    --status-bar-color: #1e1e1e;
-}
-
-app-header {
-    padding-top: env(safe-area-inset-top, 0px);
-    background-color: var(--status-bar-color);
-}
+.article-page .article-header { top: calc(20px + env(safe-area-inset-top, 0px)); }
+.club-profile-body .club-profile-header { top: calc(16px + env(safe-area-inset-top, 0px)); }
+.article-page, .club-profile-body { border-top: env(safe-area-inset-top, 0px) solid var(--status-bar-bg); }
