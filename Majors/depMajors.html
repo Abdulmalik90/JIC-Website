@@ -1,143 +1,46 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>تخصصات الدبلوم — كلية الجبيل الصناعية | مَدخل</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="majors.css"/>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><script>try{document.documentElement.dataset.theme=localStorage.getItem('madkhal-theme')||'light'}catch(e){}</script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>دبلوم كلية الجبيل الصناعية | مدخل</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+
+
+<meta content="برامج الدبلوم المتوسط، الخطط الدراسية والساعات والمتطلبات السابقة." name="description"/><link href="majors.css?v=10" rel="stylesheet"/><link href="../style.css?v=12.1" rel="stylesheet"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap"/>
 </head>
-<body>
-
-<!-- ===== HEADER ===== -->
-<header class="header" id="header">
-  <div class="header__inner">
- <!-- Logo -->
-<a href="../index.html" class="header__logo" aria-label="مَدخل - الرئيسية">
-  <!-- شعار اللايت مود -->
-  <img src="../Images/logo.png" class="logo-light" alt="شعار مدخل">
-  
-  <!-- شعار الدارك مود -->
-  <img src="../Images/iconic logo white full@4x.png" class="logo-dark" alt="شعار مدخل">
+<body class="portal-subpage portal-v10">
+<header class="header portal-unified-header" id="header">
+<div class="container header__inner">
+<!-- Logo -->
+<a aria-label="مَدخل - الرئيسية" class="header__logo" href="../index.html">
+<!-- شعار اللايت مود -->
+<img alt="شعار مدخل" class="logo-light" src="../Images/logo.png"/>
+<!-- شعار الدارك مود -->
+<img alt="شعار مدخل" class="logo-dark" src="../Images/iconic logo white full@4x.png"/>
 </a>
-    <nav class="header__nav">
-      <a href="../index.html" class="nav-link">الرئيسية</a>
-      <a href="../College/jic.html" class="nav-link">JIC</a>
-      <a href="bMajors.html" class="nav-link">بكالوريوس الكلية</a>
-      <a href="JTImajors.html" class="nav-link">تخصصات المعهد</a>
-      <a href="../Tools/tools.html" class="nav-cta">الأدوات</a>
-      <button class="theme-toggle" id="themeToggle" aria-label="تبديل المظهر">
-        <span class="theme-toggle__icon" id="themeIcon">☀️</span>
-      </button>
-    </nav>
-    <button class="header__burger" id="burger" aria-label="فتح القائمة" aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
-  </div>
-  <nav class="mobile-nav" id="mobileNav">
-    <a href="../index.html" class="mobile-nav__link">🏠 الرئيسية</a>
-    <a href="../College/jic.html" class="mobile-nav__link">🏛️ كلية الجبيل الصناعية</a>
-    <a href="bMajors.html" class="mobile-nav__link">🎓 تخصصات البكالوريوس </a>
-    <a href="JTImajors.html" class="mobile-nav__link">🔧 تخصصات المعهد </a>
-    <a href="../Tools/tools.html" class="mobile-nav__link mobile-nav__cta">📊 الأدوات ←</a>
-    <button class="mobile-nav__theme" id="themeToggleMobile">
-      <span id="themeIconMobile">☀️</span>
-      <span id="themeLabel">التبديل للوضع النهاري</span>
-    </button>
-  </nav>
+<!-- Desktop Nav -->
+<nav aria-label="القائمة الرئيسية" class="header__nav"><a class="nav-link" href="../Tools/tools.html">الأدوات</a><a class="nav-link" href="../Library/regulations.html">الموسوعة</a><a aria-current="page" class="nav-link active" href="../Majors/depMajors.html">التخصصات</a><a class="nav-link" href="../Updates/news.html">الأخبار</a></nav>
+<div class="header-actions"><button aria-label="البحث في مدخل" class="portal-search" id="portalSearch" type="button"> <svg fill="none" height="18" stroke="currentColor" stroke-width="1.7" viewbox="0 0 24 24" width="18"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"></path></svg><span>بحث</span><kbd>Ctrl K</kbd></button><button aria-label="تبديل المظهر" class="theme-toggle" id="themeToggle">
+<span class="theme-toggle__icon" id="themeIcon">☀️</span>
+</button><a class="nav-cta" href="../WebAppPage/index.html" rel="noopener" target="_blank">تطبيق الجوال ↗</a><button aria-controls="mobileNav" aria-expanded="false" aria-label="فتح القائمة" class="header__burger" id="burger">
+<span></span><span></span><span></span>
+</button></div>
+</div>
+<!-- Mobile Drawer -->
+<nav aria-label="القائمة المتنقلة" class="mobile-nav" id="mobileNav"><a class="mobile-nav__link" href="../Tools/tools.html">الأدوات</a><a class="mobile-nav__link" href="../Library/regulations.html">الموسوعة</a><a class="mobile-nav__link" href="../Majors/depMajors.html">التخصصات</a><a class="mobile-nav__link" href="../Updates/news.html">الأخبار</a><a class="mobile-nav__link" href="../WebAppPage/index.html">تطبيق مدخل ↗</a><button hidden="" id="themeToggleMobile" style="display:none" type="button"><span id="themeIconMobile"></span><span id="themeLabel"></span></button></nav>
 </header>
-
-<!-- ===== HERO ===== -->
-<section class="page-hero">
-  <div class="page-hero__bg" aria-hidden="true">
-    <div class="blob blob--1"></div>
-    <div class="blob blob--2"></div>
-    <div class="grid-bg"></div>
-  </div>
-  <div class="page-hero__inner">
-    <div class="hero-badge"><span class="badge-dot"></span> كلية الجبيل الصناعية · JIC</div>
-    <h1 class="page-hero__title">تخصصات <span>الدبلوم</span></h1>
-    <p class="page-hero__sub" id="heroSub">جميع تخصصات كلية الجبيل الصناعية لدرجة الدبلوم المتوسط</p>
-    <div class="stats-row" id="statsRow"></div>
-  </div>
-</section>
-
-<!-- ===== SCROLL STRIP ===== -->
-<div class="programs-strip" id="programsStrip" aria-hidden="true">
-  <div class="programs-strip__track">
-    <div class="programs-strip__inner" id="stripInner"></div>
-  </div>
+<main class="v10-main majors-main"><section class="v10-hero"><a class="v10-crumb" href="../index.html">مدخل / الرئيسية</a><div><p class="v10-eyebrow">دليل التخصصات</p><h1>دبلوم كلية الجبيل الصناعية</h1><p id="heroSub">برامج الدبلوم المتوسط — استكشف خطتك مادة بمادة.</p></div><span class="hero-count" id="heroCount"></span></section><nav class="major-switch" aria-label="مسارات التخصصات"><a href="depMajors.html" aria-current="page">دبلوم الكلية</a><a href="bMajors.html">بكالوريوس الكلية</a><a href="JTImajors.html">معهد الجبيل التقني</a></nav>
+    <div class="major-workspace"><aside class="v10-panel major-filters"><h2>استكشف التخصصات</h2><label for="searchInput">بحث بالاسم أو المادة</label><input type="search" id="searchInput" placeholder="عربي أو English" autocomplete="off"><label for="trackFilter">الفئة</label><select id="trackFilter"><option value="all">الجميع</option></select><p class="filter-caption">المجال</p><div id="filterBtns" class="category-filters"></div><button class="v10-btn subtle" id="clearFilters" type="button">مسح التصفية</button></aside><section class="major-directory" aria-label="التخصصات"><div class="directory-head"><h2>البرامج الدراسية</h2><p id="resultsMeta" role="status"></p></div><div id="majorsGrid" class="major-list"><p>جاري تجهيز الخطط…</p></div></section></div>
+    <p class="directory-note">الخطط مرجع طلابي مبني على البيانات المتوفرة في مدخل. راجع الجهة التعليمية للتأكد من آخر تحديث.</p></main>
+<footer class="footer portal-footer"><div class="container footer-simple"><div class="footer-identity"><div class="footer__brand">
+<div aria-hidden="true" class="logo-mark">
+<img alt="شعار مدخل" class="logo-light" src="../Images/logo.png" style="height:28px;width:auto;"/>
+<img alt="شعار مدخل" class="logo-dark" src="../Images/iconic logo white full@4x.png" style="height:28px;width:auto;"/>
 </div>
-
-<!-- ===== CONTROLS ===== -->
-<div class="controls-wrap">
-  <div class="search-wrap">
-    <span class="search-icon">🔍</span>
-    <input type="search" class="search-input" id="searchInput"
-      placeholder="ابحث عن تخصص، مسار، كلمة مفتاحية…" autocomplete="off" inputmode="search"/>
-    <button class="search-clear" id="searchClear" aria-label="مسح البحث">✕</button>
-  </div>
-  <div class="filter-row">
-    <span class="filter-label">تصفية:</span>
-    <button class="filter-btn active" data-filter="all">الكل</button>
-    <div id="filterBtns" style="display:contents"></div>
-  </div>
-</div>
-<p class="results-meta" id="resultsMeta"></p>
-
-<!-- ===== MAJORS GRID ===== -->
-<div class="majors-grid" id="majorsGrid">
-  <div class="skeleton">
-    <div class="skel-line" style="height:48px;width:48px;border-radius:12px"></div>
-    <div class="skel-line" style="height:20px;width:70%"></div>
-    <div class="skel-line" style="height:14px;width:100%"></div>
-    <div class="skel-line" style="height:14px;width:85%"></div>
-  </div>
-  <div class="skeleton">
-    <div class="skel-line" style="height:48px;width:48px;border-radius:12px"></div>
-    <div class="skel-line" style="height:20px;width:60%"></div>
-    <div class="skel-line" style="height:14px;width:100%"></div>
-    <div class="skel-line" style="height:14px;width:75%"></div>
-  </div>
-  <div class="skeleton">
-    <div class="skel-line" style="height:48px;width:48px;border-radius:12px"></div>
-    <div class="skel-line" style="height:20px;width:65%"></div>
-    <div class="skel-line" style="height:14px;width:100%"></div>
-    <div class="skel-line" style="height:14px;width:80%"></div>
-  </div>
-  <div class="no-results" id="noResults">
-    <span class="no-results__icon">🔍</span>
-    <p class="no-results__title">ما لقينا تخصص بهذا الاسم</p>
-    <p class="no-results__sub">جرب كلمة مختلفة أو امسح الفلتر</p>
-  </div>
-</div>
-
-<!-- ===== SURVEY BANNER ===== -->
-<div class="survey-wrap">
-  <div class="survey-banner reveal">
-    <div>
-      <p class="survey-banner__title">📬 ساعدنا في تطوير مَدخل</p>
-      <p class="survey-banner__sub">مشاركتك في الاستبيان ما تاخذ أكثر من دقيقة!</p>
-    </div>
-    <a href="https://forms.office.com/r/CsBDhj3mQ9"
-       class="btn-plan" target="_blank" rel="noopener">شارك في الاستبيان ←</a>
-  </div>
-</div>
-
-<!-- ===== FOOTER ===== -->
-<footer>
-  <div class="footer__inner">
-<div class="footer__brand">
-        <span class="logo-mark__text">مَدخل</span>
-      </div>
-    <p class="footer__copy">© 2026 مَدخل — مبادرة طلابية مستقلة. جميع الحقوق محفوظة.</p>
-    <a href="../index.html" class="footer__link">juportal.online</a>
-  </div>
-</footer>
-
-<script src="majors-ui.js"></script>
+</div><p>من الطلاب، للطلاب.</p></div><nav aria-label="روابط المبادرة" class="footer-simple-links"><a href="../index.html#about">عن مدخل</a><a href="https://forms.office.com/r/CsBDhj3mQ9" rel="noopener" target="_blank">اقتراحات</a><a href="https://t.me/razhran" rel="noopener" target="_blank">تواصل معنا</a><a href="https://drive.google.com/file/d/16Lm6bth7auNGN9dPaVBuo1SX1KzANbyz/view?usp=sharing" rel="noopener" target="_blank">سياسة الاستخدام</a><a href="https://x.com/juportall" rel="noopener" target="_blank">𝕏</a><a href="https://t.me/JuPortalsa" rel="noopener" target="_blank">تليجرام</a></nav><small>© 2026 Portal · مبادرة طلابية مستقلة</small></div></footer>
+<script src="majors-ui.js?v=11"></script>
 <script src="diplomas-data.js"></script>
-</body>
-</html>
+<script src="../script.js?v=12.1"></script>
+</body></html>
