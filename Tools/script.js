@@ -327,11 +327,15 @@ document.getElementById('gpaResetBtn').addEventListener('click', () => {
 
 /* ══════════════════════════════════════════════════════════
    ── TOOL 2: ABSENCE CALCULATOR ─────────────────────────
-   Formula: floor( weeks × lecPerWeek × 0.20 )
-   DN threshold = maxAbs + 1
+   Formula: floor( weeks × lecPerWeek × limit / 100 )
+   First whole hour exceeding the limit = maxAbs + 1
 ══════════════════════════════════════════════════════════ */
 document.getElementById('calcAbsBtn').addEventListener('click', () => {
   clearErr('absError');
+  document.getElementById('absResult').classList.remove('show');
+  document.getElementById('absRate').textContent = '';
+  const limit = Number(document.getElementById('absLimit').value);
+  if (!Number.isFinite(limit) || limit <= 0 || limit > 100) { showErr('absError', 'أدخل نسبة غياب أكبر من صفر ولا تتجاوز 100%'); return; }
   const lec   = Number(document.getElementById('absLec').value);
   const weeks = Number(document.getElementById('absWeeks').value);
   const abs = Number(document.getElementById('absCurrent').value);
@@ -342,11 +346,15 @@ document.getElementById('calcAbsBtn').addEventListener('click', () => {
   if (!Number.isInteger(lec) || lec < 1 || lec > 20) { showErr('absError', 'أدخل عدد المحاضرات أسبوعياً'); return; }
 
   const total  = weeks * lec;
-  const maxAbs = Math.floor(total * 0.20);
+  if (curr > total) { showErr('absError', 'ساعات الغياب لا يمكن أن تتجاوز إجمالي ساعات المادة'); return; }
+  const threshold = total * limit / 100;
+  const maxAbs = Math.min(total, Math.floor(threshold + Number.EPSILON * Math.max(1, threshold) * 2));
   const dnAbs  = maxAbs + 1;
 
   document.getElementById('absMaxVal').textContent = maxAbs;
-  document.getElementById('absDnVal').textContent  = dnAbs;
+  document.getElementById('absDnVal').textContent  = dnAbs > total ? '—' : dnAbs;
+  document.getElementById('absFormulaLimit').textContent = limit;
+  document.getElementById('absFormulaDetail').textContent = `${weeks} أسبوع × ${lec} ساعة = ${total} ساعة؛ حد الغياب = ${Number(threshold.toFixed(8))} ساعة`;
 
   const remainBox = document.getElementById('absRemainBox');
   const overBox   = document.getElementById('absOverBox');
@@ -360,7 +368,7 @@ document.getElementById('calcAbsBtn').addEventListener('click', () => {
     const remaining = maxAbs - curr;
     progressW.style.display = '';
     document.getElementById('absProgressLabel').textContent = `${curr} / ${maxAbs}`;
-    const pct = Math.min(curr / (total * .2) * 100, 100);
+    const pct = Math.min(curr / threshold * 100, 100);
     document.getElementById("absRate").textContent = `نسبة الغياب: ${(curr / total * 100).toFixed(1)}% · ساعة واحدة = ${(100 / total).toFixed(1)}%`;
     const fill = document.getElementById('absProgressFill');
     fill.style.width = '0%';
@@ -390,6 +398,8 @@ document.getElementById('absResetBtn').addEventListener('click', () => {
   document.getElementById('absLate').value = '';
   document.getElementById('absRate').textContent = '';
   document.getElementById('absWeeks').value = '16';
+  document.getElementById('absLimit').value = '20';
+  clearErr('absError');
 });
 
 /* ══════════════════════════════════════════════════════════

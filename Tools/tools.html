@@ -177,7 +177,7 @@
 <div class="tool-card__head">
 <div>
 <h2 class="tool-card__title">حاسبة الغيابات</h2>
-<p class="tool-card__sub">اعرف الحد الأقصى للغياب قبل الحرمان (DN) لأي مادة</p>
+<p class="tool-card__sub">احسب نسبة غيابك والحد المسموح حسب نظام مؤسستك التعليمية</p>
 </div>
 </div>
 <div class="tool-work-area"><div class="tool-card__body">
@@ -190,7 +190,7 @@
 <input class="field-input" id="absLec" inputmode="numeric" max="20" min="1" placeholder="مثال: 3" type="number"/>
 <span class="field-suffix">محاضرة</span>
 </div>
-<span class="field-hint">عدد مرات المادة في الأسبوع</span>
+<span class="field-hint">كل محاضرة = ساعة دراسية واحدة. إذا كانت المحاضرة ساعتين، احسبها ساعتين.</span>
 </div>
 <div class="field-group" style="margin:0">
 <label class="field-label" for="absWeeks">
@@ -204,40 +204,45 @@
 </div>
 </div>
 <div class="field-group">
+<label class="field-label" for="absLimit">نسبة الغياب المسموحة</label>
+<div class="field-input-wrap"><input class="field-input" id="absLimit" inputmode="decimal" min="0.01" max="100" step="any" type="number" value="20"/><span class="field-suffix">%</span></div>
+<span class="field-hint">الافتراضي 20% لكليات ومعاهد الهيئة الملكية بالجبيل وينبع. عدّلها حسب نظام مؤسستك.</span>
+</div>
+<div class="field-group">
 <label class="field-label" for="absCurrent">
-غياباتك الحالية (اختياري)
+ساعات غيابك الحالية (اختياري)
           </label>
 <div class="field-input-wrap">
 <input class="field-input" id="absCurrent" inputmode="numeric" min="0" placeholder="0" type="number"/>
-<span class="field-suffix">غياب</span>
+<span class="field-suffix">ساعة</span>
 </div>
-<span class="field-hint">لمعرفة كم غياب تبقّى لك</span>
+<span class="field-hint">لمعرفة عدد ساعات الغياب المتبقية</span>
 </div>
-<div class="field-group"><label class="field-label" for="absLate">مرات التأخر (اختياري)</label><input class="field-input" id="absLate" min="0" placeholder="0" step="1" type="number"/><span class="field-hint">كل 3 مرات تأخر = ساعة غياب، حسب آلية التطبيق.</span></div><p aria-live="polite" class="field-hint" id="absRate"></p><button class="btn btn--primary btn--full" id="calcAbsBtn">احسب الغيابات</button>
+<div class="field-group"><label class="field-label" for="absLate">مرات التأخر (اختياري)</label><input class="field-input" id="absLate" min="0" placeholder="0" step="1" type="number"/><span class="field-hint">كل 3 مرات تأخر = ساعة غياب وفق الآلية الحالية؛ اترك هذا الحقل فارغاً إذا كان نظام مؤسستك مختلفاً.</span></div><p aria-live="polite" class="field-hint" id="absRate"></p><button class="btn btn--primary btn--full" id="calcAbsBtn">احسب الغيابات</button>
 <p class="tool-error" id="absError"></p>
 <!-- Absence Result -->
 </div><div aria-live="polite" class="result-block" id="absResult">
 <div class="abs-grid">
 <div class="abs-stat abs-stat--accent">
-<p class="abs-stat__label">الحد الأقصى المسموح</p>
+<p class="abs-stat__label">الساعات الكاملة المسموحة</p>
 <p class="abs-stat__value" id="absMaxVal">—</p>
 </div>
 <div class="abs-stat abs-stat--danger">
-<p class="abs-stat__label">أول غياب يسبب الحرمان</p>
+<p class="abs-stat__label">أول ساعة تتجاوز الحد</p>
 <p class="abs-stat__value" id="absDnVal">—</p>
 </div>
 <div class="abs-stat" id="absRemainBox" style="display:none">
-<p class="abs-stat__label">غيابات متبقية لك</p>
+<p class="abs-stat__label">ساعات كاملة متبقية</p>
 <p class="abs-stat__value" id="absRemainVal">—</p>
 </div>
 <div class="abs-stat abs-stat--danger" id="absOverBox" style="display:none">
-<p class="abs-stat__label">تجاوزت الحد بـ</p>
+<p class="abs-stat__label">ساعات فوق الحد الكامل</p>
 <p class="abs-stat__value" id="absOverVal">—</p>
 </div>
 </div>
 <div class="abs-progress-wrap" id="absProgressWrap" style="display:none">
 <div class="abs-progress-label">
-<span>الغيابات المستهلكة</span>
+<span>ساعات الغياب المستهلكة</span>
 <span id="absProgressLabel">0 / 0</span>
 </div>
 <div class="abs-progress">
@@ -245,11 +250,11 @@
 </div>
 </div>
 <div class="abs-formula">
-            المعادلة: <strong>أسابيع × محاضرات أسبوعياً × 20%</strong><br/>
-            مثال: 15 أسبوع × 3 محاضرات = 45 محاضرة ← الحد الأقصى = 9 غيابات
+            المعادلة: <strong>أسابيع × ساعات أسبوعياً × <span id="absFormulaLimit">20</span>%</strong><br/>
+            <span id="absFormulaDetail"></span>
           </div>
 <div class="abs-disclaimer">
-            ⚠️ قد يكون الحد الحقيقي أعلى بغياب واحد في بعض الحالات. تعتمد هذه الأداة على المعادلة الرسمية المُعلنة من إدارة كليات ومعاهد الهيئة الملكية.
+            ⚠️ قد تختلف قواعد الحرمان والتقريب واحتساب التأخر حسب المؤسسة. تحقق من لائحة مؤسستك، خاصة عند بلوغ النسبة المحددة تماماً.
           </div>
 <div class="result-actions">
 <button class="btn btn--ghost btn--sm" id="absResetBtn">🔄 إعادة الحساب</button>
