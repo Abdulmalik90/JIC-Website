@@ -1,85 +1,44 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>الخبر | مَدخل</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="news.css"/>
+<html lang="ar" dir="rtl" data-theme="light">
+<head><script>try{document.documentElement.dataset.theme=localStorage.getItem('madkhal-theme')||'light'}catch(e){}</script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>الأخبار | مدخل</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+
+
+<link href="news.css?v=10" rel="stylesheet"/><link href="../style.css?v=12.1" rel="stylesheet"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap"/>
 </head>
-<body>
-
-<!-- ===== HEADER ===== -->
-<header class="header" id="header">
-  <div class="header__inner">
-<a href="https://juportal.online" class="header__logo" aria-label="مَدخل - الرئيسية">
-  <!-- شعار اللايت مود -->
-  <img src="../Images/logo.png" class="logo-light" alt="شعار مدخل">
-  
-  <!-- شعار الدارك مود -->
-  <img src="../Images/iconic logo white full@4x.png" class="logo-dark" alt="شعار مدخل">
+<body class="portal-subpage portal-v10">
+<header class="header portal-unified-header" id="header">
+<div class="container header__inner">
+<!-- Logo -->
+<a aria-label="مَدخل - الرئيسية" class="header__logo" href="../index.html">
+<!-- شعار اللايت مود -->
+<img alt="شعار مدخل" class="logo-light" src="../Images/logo.png"/>
+<!-- شعار الدارك مود -->
+<img alt="شعار مدخل" class="logo-dark" src="../Images/iconic logo white full@4x.png"/>
 </a>
-    <nav class="header__nav">
-      <a href="../index.html"                                          class="nav-link">الرئيسية</a>
-      <a href="../Tools/tools.html"                    class="nav-link">الأدوات</a>
-      <a href="../Library/regulations.html" class="nav-link">المكتبة</a>
-      <a href="news.html"                                                        class="nav-link active">المدونة</a>
-      <a href="https://t.me/newsjuc" class="nav-cta" target="_blank" rel="noopener">📢 أخبار الكلية</a>
-      <button class="theme-toggle" id="themeToggle" aria-label="تبديل المظهر">
-        <span class="theme-toggle__icon" id="themeIcon">☀️</span>
-      </button>
-    </nav>
-    <button class="header__burger" id="burger" aria-label="فتح القائمة" aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
-  </div>
-  <nav class="mobile-nav" id="mobileNav">
-    <a href="../index.html"                                            class="mobile-nav__link">🏠 الرئيسية</a>
-    <a href="../Tools/tools.html"                      class="mobile-nav__link">📊 الأدوات</a>
-    <a href="../Library/regulations.html"   class="mobile-nav__link">📋 المكتبة</a>
-    <a href="news.html"                                                          class="mobile-nav__link">📰 المدونة</a>
-    <a href="https://t.me/newsjuc" class="mobile-nav__link mobile-nav__cta" target="_blank" rel="noopener">📢 أخبار الكلية ←</a>
-    <button class="mobile-nav__theme" id="themeToggleMobile">
-      <span id="themeIconMobile">☀️</span>
-      <span id="themeLabel">التبديل للوضع النهاري</span>
-    </button>
-  </nav>
+<!-- Desktop Nav -->
+<nav aria-label="القائمة الرئيسية" class="header__nav"><a class="nav-link" href="../Tools/tools.html">الأدوات</a><a class="nav-link" href="../Library/regulations.html">الموسوعة</a><a class="nav-link" href="../Majors/depMajors.html">التخصصات</a><a aria-current="page" class="nav-link active" href="../Updates/news.html">الأخبار</a></nav>
+<div class="header-actions"><button aria-label="البحث في مدخل" class="portal-search" id="portalSearch" type="button"> <svg fill="none" height="18" stroke="currentColor" stroke-width="1.7" viewbox="0 0 24 24" width="18"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"></path></svg><span>بحث</span><kbd>Ctrl K</kbd></button><button aria-label="تبديل المظهر" class="theme-toggle" id="themeToggle">
+<span class="theme-toggle__icon" id="themeIcon">☀️</span>
+</button><a class="nav-cta" href="../WebAppPage/index.html" rel="noopener" target="_blank">تطبيق الجوال ↗</a><button aria-controls="mobileNav" aria-expanded="false" aria-label="فتح القائمة" class="header__burger" id="burger">
+<span></span><span></span><span></span>
+</button></div>
+</div>
+<!-- Mobile Drawer -->
+<nav aria-label="القائمة المتنقلة" class="mobile-nav" id="mobileNav"><a class="mobile-nav__link" href="../Tools/tools.html">الأدوات</a><a class="mobile-nav__link" href="../Library/regulations.html">الموسوعة</a><a class="mobile-nav__link" href="../Majors/depMajors.html">التخصصات</a><a class="mobile-nav__link" href="../Updates/news.html">الأخبار</a><a class="mobile-nav__link" href="../WebAppPage/index.html">تطبيق مدخل ↗</a><button hidden="" id="themeToggleMobile" style="display:none" type="button"><span id="themeIconMobile"></span><span id="themeLabel"></span></button></nav>
 </header>
-
-<!-- ===== ARTICLE HERO (cover image filled by JS) ===== -->
-<section class="article-hero" id="articleHero">
-  <!-- JS injects cover image or placeholder here -->
-</section>
-
-<!-- ===== ARTICLE CONTENT ===== -->
-<main class="article-container" id="articleContainer">
-  <!-- Loading state -->
-  <div id="articleLoading" style="text-align:center;padding:4rem 0;color:var(--muted)">
-    <div class="spinner" style="margin:0 auto 1rem"></div>
-    <p style="font-family:var(--font-h);font-size:.9rem">جاري تحميل الخبر…</p>
-  </div>
-</main>
-
-<!-- ===== FOOTER ===== -->
-<footer>
-  <div class="footer__inner container">
-    <div class="footer__brand">
-<a href="../index.html" class="header__logo" aria-label="مَدخل - الرئيسية">
-  <!-- شعار اللايت مود -->
-  <img src="../Images/logo.png" class="logo-light" alt="شعار مدخل">
-  
-  <!-- شعار الدارك مود -->
-  <img src="../Images/iconic logo white full@4x.png" class="logo-dark" alt="شعار مدخل">
-</a>
-    <p class="footer__copy">© 2026 مَدخل — مبادرة طلابية مستقلة. جميع الحقوق محفوظة.</p>
-    <a href="https://juportal.online" class="footer__link">juportal.online</a>
-  </div>
-</footer>
-
-<button class="back-to-top" id="backToTop" aria-label="العودة للأعلى">↑</button>
-
-<script src="news.js"></script>
-</body>
-</html>
+<main class="v10-main article-main"><a class="article-back" href="news.html">← العودة للأخبار</a><div id="articleContainer" aria-busy="true"><div class="v10-panel feed-message">جاري تحميل الخبر…</div></div></main>
+<footer class="footer portal-footer"><div class="container footer-simple"><div class="footer-identity"><div class="footer__brand">
+<div aria-hidden="true" class="logo-mark">
+<img alt="شعار مدخل" class="logo-light" src="../Images/logo.png" style="height:28px;width:auto;"/>
+<img alt="شعار مدخل" class="logo-dark" src="../Images/iconic logo white full@4x.png" style="height:28px;width:auto;"/>
+</div>
+</div><p>من الطلاب، للطلاب.</p></div><nav aria-label="روابط المبادرة" class="footer-simple-links"><a href="../index.html#about">عن مدخل</a><a href="https://forms.office.com/r/CsBDhj3mQ9" rel="noopener" target="_blank">اقتراحات</a><a href="https://t.me/razhran" rel="noopener" target="_blank">تواصل معنا</a><a href="https://drive.google.com/file/d/16Lm6bth7auNGN9dPaVBuo1SX1KzANbyz/view?usp=sharing" rel="noopener" target="_blank">سياسة الاستخدام</a><a href="https://x.com/juportall" rel="noopener" target="_blank">𝕏</a><a href="https://t.me/JuPortalsa" rel="noopener" target="_blank">تليجرام</a></nav><small>© 2026 Portal · مبادرة طلابية مستقلة</small></div></footer>
+<script src="../Data/news-data.js?v=9"></script>
+<script src="news.js?v=10"></script>
+<script src="../script.js?v=12.1"></script>
+</body></html>
