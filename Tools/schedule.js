@@ -1,46 +1,6 @@
 /* ============================================================
-   MADKHAL — schedule.js
+   MADKHAL — Tools Page script.js
    ============================================================ */
-
-/* ══════════════════════════════════════════════════════════
-   PERIODS TABLE — Royal Commission / JIC / JTI official
-   Source: verified from student schedule PDF
-══════════════════════════════════════════════════════════ */
-const PERIODS = [
-  { num: 1,  start: '07:00', end: '07:50' },
-  { num: 2,  start: '08:00', end: '08:50' },
-  { num: 3,  start: '09:00', end: '09:50' },
-  { num: 4,  start: '10:00', end: '10:50' },
-  { num: 5,  start: '11:00', end: '11:50' },
-  { num: 6,  start: '12:20', end: '13:10' }, /* after Dhuhr break */
-  { num: 7,  start: '13:20', end: '14:10' },
-  { num: 8,  start: '14:20', end: '15:10' }, /* after Asar break */
-  { num: 9,  start: '15:30', end: '16:20' },
-  { num: 10, start: '16:30', end: '17:20' },
-  { num: 11, start: '17:30', end: '18:20' },
-  { num: 12, start: '18:30', end: '19:20' },
-  { num: 13, start: '19:30', end: '20:20' },
-  { num: 14, start: '20:30', end: '21:20' },
-  { num: 15, start: '21:30', end: '22:20' },
-];
-/* break indicator: between period 5 and 6 */
-const BREAK_AFTER = 5;
-
-const DAYS = [
-  { key: 'Sun', ar: 'الأحد'    },
-  { key: 'Mon', ar: 'الاثنين'  },
-  { key: 'Tue', ar: 'الثلاثاء' },
-  { key: 'Wed', ar: 'الأربعاء' },
-  { key: 'Thu', ar: 'الخميس'   },
-];
-
-/* Colour palette — one colour per course (cycles) */
-const PALETTE = [
-  '#60a5fa','#a78bfa','#34d399','#f87171',
-  '#fbbf24','#38bdf8','#fb923c','#e879f9',
-  '#4ade80','#f472b6','#94a3b8','#facc15',
-];
-function colourFor(idx) { return PALETTE[idx % PALETTE.length]; }
 
 /* ══════════════════════════════════════════════════════════
    THEME
@@ -51,696 +11,994 @@ const themeToggleMb = document.getElementById('themeToggleMobile');
 const themeIcon     = document.getElementById('themeIcon');
 const themeIconMb   = document.getElementById('themeIconMobile');
 const themeLabel    = document.getElementById('themeLabel');
-const TI = { dark:'☀️', light:'🌙' };
-const TL = { dark:'التبديل للوضع النهاري', light:'التبديل للوضع الليلي' };
-let currentTheme = localStorage.getItem('madkhal-theme') || 'dark';
+
+const THEME_ICONS  = { dark: '☀️', light: '🌙' };
+const THEME_LABELS = { dark: 'التبديل للوضع النهاري', light: 'التبديل للوضع الليلي' };
+
+let currentTheme = document.documentElement.dataset.theme || 'light';
 applyTheme(currentTheme, false);
-function applyTheme(t, animate = true) {
-  currentTheme = t; html.setAttribute('data-theme', t); localStorage.setItem('madkhal-theme', t);
-  const icon = TI[t];
+
+function applyTheme(theme, animate = true) {
+  currentTheme = theme;
+  html.setAttribute('data-theme', theme);
+  try { localStorage.setItem('madkhal-theme', theme); } catch (_) {}
+  const icon = THEME_ICONS[theme];
   if (animate) {
-    [themeIcon, themeIconMb].forEach(el => { if (!el) return; el.style.transform = 'rotate(360deg) scale(0)'; el.style.opacity = '0'; });
-    setTimeout(() => { [themeIcon, themeIconMb].forEach(el => { if (!el) return; el.textContent = icon; el.style.cssText = 'transform:rotate(0)scale(1);opacity:1;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s ease'; }); }, 200);
-  } else { if (themeIcon) themeIcon.textContent = icon; if (themeIconMb) themeIconMb.textContent = icon; }
-  if (themeLabel) themeLabel.textContent = TL[t];
+    [themeIcon, themeIconMb].forEach(el => {
+      el.style.transform = 'rotate(360deg) scale(0)';
+      el.style.opacity   = '0';
+    });
+    setTimeout(() => {
+      [themeIcon, themeIconMb].forEach(el => {
+        el.textContent  = icon;
+        el.style.cssText = 'transform:rotate(0)scale(1);opacity:1;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s ease';
+      });
+    }, 200);
+  } else {
+    themeIcon.textContent   = icon;
+    themeIconMb.textContent = icon;
+  }
+  if (themeLabel) themeLabel.textContent = THEME_LABELS[theme];
 }
+
 const toggleTheme = () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
 themeToggle?.addEventListener('click', toggleTheme);
 themeToggleMb?.addEventListener('click', toggleTheme);
 document.addEventListener('keydown', e => { if (e.shiftKey && e.key === 'D') toggleTheme(); });
 
-/* ── Header scroll ── */
+/* ══════════════════════════════════════════════════════════
+   HEADER SCROLL
+══════════════════════════════════════════════════════════ */
 const headerEl = document.getElementById('header');
-window.addEventListener('scroll', () => headerEl?.classList.toggle('is-scrolled', window.scrollY > 40), { passive: true });
+window.addEventListener('scroll', () => {
+  headerEl?.classList.toggle('is-scrolled', window.scrollY > 40);
+}, { passive: true });
 
-/* ── Burger ── */
+/* ══════════════════════════════════════════════════════════
+   BURGER / MOBILE NAV
+══════════════════════════════════════════════════════════ */
 const burger    = document.getElementById('burger');
 const mobileNav = document.getElementById('mobileNav');
-burger?.addEventListener('click', () => { const open = burger.classList.toggle('is-open'); mobileNav?.classList.toggle('is-open', open); burger.setAttribute('aria-expanded', open); });
-mobileNav?.querySelectorAll('.mobile-nav__link').forEach(l => l.addEventListener('click', () => { burger?.classList.remove('is-open'); mobileNav.classList.remove('is-open'); }));
 
-/* ── Reveal ── */
-const revealObs = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-visible'); revealObs.unobserve(e.target); } }); }, { threshold: 0.08 });
-document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
-
-/* ══════════════════════════════════════════════════════════
-   BUILD PERIOD REFERENCE CHIPS
-══════════════════════════════════════════════════════════ */
-const refGrid = document.getElementById('periodRefGrid');
-PERIODS.forEach(p => {
-  const chip = document.createElement('div');
-  chip.className = 'period-chip';
-  chip.innerHTML = `
-    <span class="period-chip__num">${p.num}</span>
-    <div>
-      <div class="period-chip__time">${p.start} – ${p.end}</div>
-      ${p.num === BREAK_AFTER ? '<div class="period-chip__break">↓ استراحة الظهر</div>' : ''}
-    </div>`;
-  refGrid?.appendChild(chip);
+burger?.addEventListener('click', () => {
+  const open = burger.classList.toggle('is-open');
+  mobileNav?.classList.toggle('is-open', open);
+  burger.setAttribute('aria-expanded', open);
+});
+mobileNav?.querySelectorAll('.mobile-nav__link').forEach(l => {
+  l.addEventListener('click', () => {
+    burger?.classList.remove('is-open');
+    mobileNav.classList.remove('is-open');
+  });
 });
 
-/* ══════════════════════════════════════════════════════════
-   DATA MODEL
-══════════════════════════════════════════════════════════ */
-let courses   = []; /* array of course objects */
-let courseSeq = 0;
-let sessionSeq = 0;
+/* ============================================================
+   MADKHAL Mobile Schedule Tool — schedule.js
+   ============================================================ */
+
+const PERIODS = [
+  { num: 1,  start: '07:00', end: '07:50' }, { num: 2,  start: '08:00', end: '08:50' },
+  { num: 3,  start: '09:00', end: '09:50' }, { num: 4,  start: '10:00', end: '10:50' },
+  { num: 5,  start: '11:00', end: '11:50' }, { num: 6,  start: '12:20', end: '13:10' }, 
+  { num: 7,  start: '13:20', end: '14:10' }, { num: 8,  start: '14:20', end: '15:10' }, 
+  { num: 9,  start: '15:30', end: '16:20' }, { num: 10, start: '16:30', end: '17:20' },
+  { num: 11, start: '17:30', end: '18:20' }, { num: 12, start: '18:30', end: '19:20' },
+  { num: 13, start: '19:30', end: '20:20' }, { num: 14, start: '20:30', end: '21:20' },
+  { num: 15, start: '21:30', end: '22:20' },
+];
+
+const DAYS = [
+  { key: 'Sun', ar: 'الأحد' }, { key: 'Mon', ar: 'الاثنين' },
+  { key: 'Tue', ar: 'الثلاثاء' }, { key: 'Wed', ar: 'الأربعاء' }, { key: 'Thu', ar: 'الخميس' }
+];
+
+const PALETTE = ['#60a5fa','#a78bfa','#34d399','#f87171','#fbbf24','#38bdf8','#fb923c','#e879f9'];
+function colourFor(idx) { return PALETTE[idx % PALETTE.length]; }
+
+let courses = []; let courseSeq = 0; let sessionSeq = 0;
 
 function newCourse(overrides = {}) {
-  return {
-    id:       ++courseSeq,
-    code:     '',
-    name:     '',
-    cr:       '',
-    colour:   colourFor(courseSeq - 1),
-    sessions: [],
-    ...overrides
-  };
+  return { id: ++courseSeq, code: '', name: '', cr: '', colour: colourFor(courseSeq - 1), sessions: [], ...overrides };
 }
 function newSession(overrides = {}) {
   return {
-    id:          ++sessionSeq,
-    type:        'Theoretical',
-    day:         '',
+    id: ++sessionSeq,
+    type: 'Theoretical',
+    day: '',
     periodStart: '',
-    periodEnd:   '',
-    room:        '',
+    periodEnd: '',
+    room: '',
+    building: '',
     ...overrides
   };
 }
 
-/* Persistence */
-function saveToStorage() {
-  localStorage.setItem('madkhal-schedule-v2', JSON.stringify({ courses, courseSeq, sessionSeq }));
+function saveToStorage() { 
+    localStorage.setItem('madkhal-schedule-v2', JSON.stringify({ courses, courseSeq, sessionSeq })); 
+    updateConflictUI(); // فحص التعارضات مع كل تعديل
 }
 function loadFromStorage() {
   try {
-    const raw = localStorage.getItem('madkhal-schedule-v2');
+    const raw = localStorage.getItem('madkhal-schedule-v2') || localStorage.getItem('madkhal-mobile-schedule');
     if (!raw) return;
     const d = JSON.parse(raw);
-    courses    = d.courses    || [];
-    courseSeq  = d.courseSeq  || 0;
-    sessionSeq = d.sessionSeq || 0;
+    courses = d.courses || []; courseSeq = d.courseSeq || 0; sessionSeq = d.sessionSeq || 0;
   } catch (_) {}
 }
 
-/* ══════════════════════════════════════════════════════════
-   STEP TABS
-══════════════════════════════════════════════════════════ */
 function switchStep(step) {
-  document.querySelectorAll('.step-tab').forEach(t => t.classList.toggle('active', t.dataset.step === step));
-  document.querySelectorAll('.step-panel').forEach(p => p.classList.toggle('active', p.id === `step-${step}`));
-  if (step === 'view') buildScheduleGrid();
+    document.querySelectorAll('.sched-tab-btn').forEach(btn => {
+        const active = btn.dataset.step === step;
+
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+    });
+
+    document.querySelectorAll('.sched-panel').forEach(panel => {
+        const active = panel.id === `step-${step}`;
+
+        panel.classList.toggle('active', active);
+        panel.style.display = active ? 'block' : 'none';
+    });
+
+    if (step === 'view') {
+        buildScheduleCards();
+    }
 }
-document.querySelectorAll('.step-tab').forEach(t => t.addEventListener('click', () => switchStep(t.dataset.step)));
-document.getElementById('backToInputBtn')?.addEventListener('click', () => switchStep('input'));
-document.getElementById('buildScheduleBtn')?.addEventListener('click', () => switchStep('view'));
 
-/* ══════════════════════════════════════════════════════════
-   COURSE LIST UI
-══════════════════════════════════════════════════════════ */
-const coursesList = document.getElementById('coursesList');
-const emptyCourses = document.getElementById('emptyCourses');
-const courseRowTpl  = document.getElementById('courseRowTemplate');
-const sessionRowTpl = document.getElementById('sessionRowTemplate');
+/* --- CONFLICT DETECTION LOGIC --- */
+function checkConflicts() {
+  let conflicts = [];
+  let allSessions = [];
+  
+  // تجميع كل الحصص مع معرفة المادة التابعة لها
+  courses.forEach(c => {
+    c.sessions.forEach(s => {
+      if (s.day && s.periodStart) {
+        allSessions.push({
+          courseId: c.id,
+          code: c.code || 'مادة بدون كود',
+          day: s.day,
+          start: parseInt(s.periodStart),
+          end: parseInt(s.periodEnd || s.periodStart)
+        });
+      }
+    });
+  });
 
+  // مقارنة كل حصة مع البقية
+  for (let i = 0; i < allSessions.length; i++) {
+    for (let j = i + 1; j < allSessions.length; j++) {
+      let s1 = allSessions[i];
+      let s2 = allSessions[j];
+      
+      // إذا كانوا في نفس اليوم ولمادتين مختلفتين
+      if (s1.day === s2.day && s1.courseId !== s2.courseId) {
+        // خوارزمية التداخل: إذا كانت بداية الأول أصغر/تساوي نهاية الثاني، وبداية الثاني أصغر/تساوي نهاية الأول
+        if (s1.start <= s2.end && s2.start <= s1.end) {
+          const dayAr = DAYS.find(d => d.key === s1.day)?.ar || s1.day;
+          conflicts.push(`تعارض بين <strong>${scheduleEscape(s1.code)}</strong> و <strong>${scheduleEscape(s2.code)}</strong> (يوم ${dayAr})`);
+        }
+      }
+    }
+  }
+  return [...new Set(conflicts)]; // إزالة التكرار
+}
+
+function updateConflictUI() {
+  const warningBox = document.getElementById('conflictWarning');
+  if (!warningBox) return;
+  const conflicts = checkConflicts();
+  
+  if (conflicts.length > 0) {
+    warningBox.style.display = 'block';
+    warningBox.innerHTML = `
+      <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #ef4444; padding: 12px 15px; border-radius: 14px; font-size: 13px;">
+          <strong style="display:block; margin-bottom: 5px;"><i class="fi fi-rr-triangle-warning"></i> تنبيه: فيه تعارض في الأوقات!</strong>
+          <ul style="margin: 0; padding-right: 20px; line-height: 1.6;">
+              ${conflicts.map(c => `<li>${c}</li>`).join('')}
+          </ul>
+      </div>`;
+  } else {
+    warningBox.style.display = 'none';
+  }
+}
+
+/* Persistent warning: sessions with periods but no assigned weekday. */
+function updateScheduleDayWarning() {
+  const list = document.getElementById('coursesList');
+  if (!list) return;
+  let box = document.getElementById('scheduleMissingDaysWarning');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'scheduleMissingDaysWarning';
+    box.setAttribute('role', 'alert');
+    list.parentNode.insertBefore(box, list);
+  }
+  const missing = courses.flatMap(c => (c.sessions || [])
+    .filter(s => s.periodStart && !s.day)
+    .map(s => ({ code:c.code || 'مادة بدون كود', courseId:c.id, sessionId:s.id })));
+  if (!missing.length) { box.hidden = true; box.replaceChildren(); return; }
+  box.hidden = false;
+  Object.assign(box.style, {
+    padding:'14px', marginBottom:'15px', borderRadius:'14px',
+    border:'1px solid #e5b451', background:'var(--surface-color, #fff)',
+    color:'var(--text-dark, #202b40)', lineHeight:'1.8', fontSize:'13px'
+  });
+  box.replaceChildren();
+  const title=document.createElement('strong');
+  title.textContent = `⚠️ تنبيه: ${missing.length} حصة لم يتم تحديد يومها`;
+  title.style.display='block';
+  box.appendChild(title);
+  const note=document.createElement('p');
+  note.textContent='حدد اليوم لكل حصة قبل الاعتماد على عرض الجدول أو اداة صاحب. لا يمكن معرفة اليوم من النص المنسوخ إذا اختفت خلايا الجدول الفارغة.';
+  note.style.margin='5px 0 10px';
+  box.appendChild(note);
+  const codes=document.createElement('div');
+  codes.textContent=[...new Set(missing.map(x=>x.code))].join('، ');
+  codes.style.fontWeight='700';
+  codes.style.marginBottom='10px';
+  box.appendChild(codes);
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.textContent='تحديد الأيام الناقصة';
+  Object.assign(btn.style, {
+    background:'linear-gradient(110deg,#0a0b4d,#007bc4)',color:'#fff',
+    border:'0',borderRadius:'10px',padding:'10px 14px',fontWeight:'800',cursor:'pointer'
+  });
+  btn.addEventListener('click',()=>{
+    switchStep('input');
+    const first=missing[0];
+    const row=list.querySelector(`.grade-row[data-id="${first.courseId}"]`);
+    if (!row) return;
+    const sel=[...row.querySelectorAll('.session-row')].find(r => {
+      const input=r.querySelector('[data-field="day"]');
+      return input && !input.value && r.querySelector('[data-field="periodStart"]')?.value;
+    });
+    (sel || row).scrollIntoView({behavior:'smooth',block:'center'});
+    sel?.querySelector('[data-field="day"]')?.focus({preventScroll:true});
+  });
+  box.appendChild(btn);
+}
+
+/* --- COURSE UI --- */
 function renderCourseList() {
-  coursesList.innerHTML = '';
-  emptyCourses.style.display = courses.length ? 'none' : 'flex';
-  document.getElementById('courseCount').textContent = `${courses.length} مادة مضافة`;
+  const list = document.getElementById('coursesList');
+  const empty = document.getElementById('emptyCourses');
+  const count = document.getElementById('courseCount');
+  const tplCourse = document.getElementById('courseRowTemplate');
+  const tplSession = document.getElementById('sessionRowTemplate');
+  
+  if (!list || !tplCourse) return;
+  list.innerHTML = '';
+  if (empty) empty.style.display = courses.length ? 'none' : 'block';
+  if (count) count.textContent = courses.length;
 
   courses.forEach(course => {
-    const wrap = courseRowTpl.content.cloneNode(true);
-    const row  = wrap.querySelector('.course-row');
+    const wrap = tplCourse.content.cloneNode(true);
+    const row = wrap.querySelector('.grade-row');
     row.dataset.id = course.id;
-    row.querySelector('.course-row__color-dot').style.background = course.colour;
+    row.style.setProperty('--c', course.colour);
 
-    /* Fields */
-    const setField = (field, val) => {
-      const el = row.querySelector(`[data-field="${field}"]`);
-      if (el) el.value = val || '';
-    };
-    setField('code', course.code);
-    setField('name', course.name);
-    setField('cr',   course.cr);
+    const setVal = (f, v) => { const el = row.querySelector(`[data-field="${f}"]`); if(el) el.value = v||''; };
+    setVal('code', course.code); setVal('cr', course.cr);
 
-    /* Input listeners */
     row.querySelectorAll('[data-field]').forEach(inp => {
       inp.addEventListener('input', () => {
-        const c = getCourseById(course.id);
-        if (!c) return;
-        c[inp.dataset.field] = inp.value;
-        saveToStorage();
-        document.getElementById('courseCount').textContent = `${courses.length} مادة مضافة`;
+        const c = courses.find(x => x.id === course.id);
+        if(c) { c[inp.dataset.field] = inp.value; saveToStorage(); }
       });
     });
 
-    /* Sessions */
     const sessWrap = row.querySelector('[data-sessions-wrap]');
-    course.sessions.forEach(sess => {
-      sessWrap.appendChild(buildSessionRow(course.id, sess));
+    course.sessions.forEach(sess => sessWrap.appendChild(buildSessionRow(sess, course.id, tplSession)));
+
+    row.querySelector('.add-session-btn')?.addEventListener('click', () => {
+      const c = courses.find(x => x.id === course.id);
+      if(c) {
+          const newS = newSession(); c.sessions.push(newS);
+          sessWrap.appendChild(buildSessionRow(newS, course.id, tplSession));
+          saveToStorage();
+          updateScheduleDayWarning();
+      }
     });
 
-    /* Add session btn */
-    row.querySelector('.add-session-btn').addEventListener('click', () => {
-      const c    = getCourseById(course.id);
-      const sess = newSession();
-      c.sessions.push(sess);
-      sessWrap.appendChild(buildSessionRow(course.id, sess));
-      saveToStorage();
-    });
-
-    /* Delete course */
-    row.querySelector('.course-del-btn').addEventListener('click', () => {
+    row.querySelector('.course-del-btn')?.addEventListener('click', () => {
       courses = courses.filter(c => c.id !== course.id);
-      saveToStorage();
-      renderCourseList();
+      saveToStorage(); renderCourseList();
     });
 
-    coursesList.appendChild(row);
+    list.appendChild(row);
   });
-
-  /* re-observe reveals */
-  document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+  
+  updateConflictUI(); // فحص عند التحميل
+  updateScheduleDayWarning();
 }
 
-function buildSessionRow(courseId, sess) {
-  const wrap = sessionRowTpl.content.cloneNode(true);
-  const row  = wrap.querySelector('.session-row');
-  row.dataset.sessionId = sess.id;
-
-  const setVal = (field, val) => {
-    const el = row.querySelector(`[data-field="${field}"]`);
-    if (!el) return;
-    el.value = val || '';
-  };
-  setVal('type',        sess.type);
-  setVal('day',         sess.day);
-  setVal('periodStart', sess.periodStart);
-  setVal('periodEnd',   sess.periodEnd);
-  setVal('room',        sess.room);
+function buildSessionRow(sess, courseId, tpl) {
+  const wrap = tpl.content.cloneNode(true);
+  const row = wrap.querySelector('.session-row');
+  
+  const setVal = (f, v) => { const el = row.querySelector(`[data-field="${f}"]`); if(el) el.value = v||''; };
+  setVal('day', sess.day); setVal('periodStart', sess.periodStart); 
+setVal('periodEnd', sess.periodEnd);
+setVal('type', sess.type);
+setVal('room', sess.room);
+setVal('building', sess.building);
 
   row.querySelectorAll('[data-field]').forEach(inp => {
-    inp.addEventListener('change', () => updateSession(courseId, sess.id, inp.dataset.field, inp.value));
-    inp.addEventListener('input',  () => updateSession(courseId, sess.id, inp.dataset.field, inp.value));
+    inp.addEventListener('change', (e) => updateSess(courseId, sess.id, inp.dataset.field, e.target.value));
+    inp.addEventListener('input', (e) => updateSess(courseId, sess.id, inp.dataset.field, e.target.value));
   });
 
-  row.querySelector('.session-del-btn').addEventListener('click', () => {
-    const c = getCourseById(courseId);
-    if (!c) return;
-    c.sessions = c.sessions.filter(s => s.id !== sess.id);
-    row.remove();
-    saveToStorage();
+  row.querySelector('.session-del-btn')?.addEventListener('click', () => {
+    const c = courses.find(x => x.id === courseId);
+    if(c) { c.sessions = c.sessions.filter(s => s.id !== sess.id); saveToStorage(); row.remove(); updateScheduleDayWarning(); }
   });
-
   return row;
 }
 
-function updateSession(courseId, sessId, field, val) {
-  const c = getCourseById(courseId);
-  if (!c) return;
-  const s = c.sessions.find(s => s.id === sessId);
-  if (!s) return;
-  s[field] = val;
-  saveToStorage();
+function updateSess(cId, sId, f, v) {
+  const c = courses.find(x => x.id === cId);
+  if(c) { const s = c.sessions.find(x => x.id === sId); if(s) { s[f] = v; saveToStorage(); if (f === "day" || f === "periodStart") updateScheduleDayWarning(); } }
 }
 
-function getCourseById(id) { return courses.find(c => c.id === id); }
-
-/* ── ADD COURSE ── */
-document.getElementById('addCourseBtn').addEventListener('click', () => {
-  const course = newCourse();
-  course.sessions.push(newSession());
-  courses.push(course);
-  saveToStorage();
-  renderCourseList();
-  /* scroll to new row */
-  coursesList.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-});
-
-/* ── CLEAR ALL ── */
-document.getElementById('clearAllBtn').addEventListener('click', () => {
-  if (!courses.length || confirm('مسح جميع المواد؟')) {
-    courses = [];
-    saveToStorage();
-    renderCourseList();
-  }
-});
-
-/* ══════════════════════════════════════════════════════════
-   AUTO-PARSE PASTED TEXT
-══════════════════════════════════════════════════════════ */
-// ربط الأزرار (تأكد إن هالسطرين موجودة عشان الزر يشتغل)
-document.getElementById('parseBtn')?.addEventListener('click', parsePastedText);
-document.getElementById('clearPasteBtn')?.addEventListener('click', () => {
-  document.getElementById('pasteInput').value = '';
-});
-
-function parsePastedText() {
-  const raw = document.getElementById('pasteInput').value.trim();
-  if (!raw) {
-    alert("المربع فاضي! انسخ جدولك من الإيدوقيت والصقه أولاً.");
-    return;
-  }
-
-  try {
-    const DAY_MAP = {
-      sun:'Sun', sunday:'Sun',    'الأحد':'Sun',
-      mon:'Mon', monday:'Mon',    'الاثنين':'Mon',
-      tue:'Tue', tuesday:'Tue',   'الثلاثاء':'Tue',
-      wed:'Wed', wednesday:'Wed', 'الأربعاء':'Wed',
-      thu:'Thu', thursday:'Thu',  'الخميس':'Thu',
-    };
-    const TYPE_MAP = {
-      theoretical:'Theoretical', نظري:'Theoretical',
-      practical:'Practical',     عملي:'Practical',
-      lab:'Lab',                 مختبر:'Lab',
-    };
-
-    const lines = raw.split(/\r?\n/).filter(l => l.trim());
-    const parsed = [];
-    const codeMap = {};
-
-    lines.forEach(line => {
-      // 1. استخراج الكود (مثل MME 133)
-      const codeMatch = line.match(/\b([A-Z]{2,4})\s*(\d{3,})\b/);
-      const code      = codeMatch ? `${codeMatch[1]} ${codeMatch[2]}` : null;
-
-      // 2. استخراج اليوم إذا كان مكتوب صراحة
-      let explicitDay = null;
-      const dayMatch = line.match(/\b(Sun|Mon|Tue|Wed|Thu|Sunday|Monday|Tuesday|Wednesday|Thursday|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس)\b/i);
-      if (dayMatch) explicitDay = DAY_MAP[dayMatch[1].toLowerCase()] || DAY_MAP[dayMatch[1]];
-
-      // 3. استخراج نوع المادة
-      let type = 'Theoretical';
-      const typeMatch = line.match(/\b(Theoretical|Practical|Lab|theoretical|practical|lab|نظري|عملي|مختبر)\b/i);
-      if (typeMatch) type = TYPE_MAP[typeMatch[1].toLowerCase()] || TYPE_MAP[typeMatch[1]];
-
-      // 4. استخراج الاسم (ما بين الكود ونوع المادة)
-      let name = '';
-      let cr = '';
-      
-      if (codeMatch) {
-        const afterCode = line.slice(line.indexOf(codeMatch[0]) + codeMatch[0].length).trim();
-        const nameEnd   = afterCode.search(/\b(Theoretical|Practical|Lab|نظري|عملي|مختبر|Sun|Mon|Tue|Wed|Thu|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس)\b/i);
-        let rawName = nameEnd > 0 ? afterCode.slice(0, nameEnd).trim() : afterCode.slice(0, 60).trim();
-
-        // سحب الساعات المعتمدة إذا كانت موجودة بنهاية الاسم
-        const crMatch = rawName.match(/\s+(\d)(?:\s+\d)?\s*$/);
-        if (crMatch) {
-          cr = crMatch[1];
-          rawName = rawName.slice(0, crMatch.index).trim();
-        }
-        name = rawName.replace(/\d+/g, '').replace(/[-_]/g, ' ').trim();
-      }
-
-      let sessionsToAdd = [];
-      
-      // 5. الخوارزمية الذكية: قراءة أرقام الفترات اللي تجي بعد كلمة نظري/عملي مباشرة
-      if (typeMatch) {
-          const afterType = line.slice(typeMatch.index + typeMatch[0].length).trim();
-          // التقاط تجمعات الأرقام (مثل: "1,3,2" أو "5,4 7,6")
-          const periodsMatch = afterType.match(/^((?:\d+(?:,\d+)*\s*)+)/);
-          if (periodsMatch) {
-              const chunks = periodsMatch[1].trim().split(/\s+/);
-              chunks.forEach(chunk => {
-                  sessionsToAdd.push({ day: explicitDay || '', pStr: chunk });
-              });
-          }
-      }
-
-      // طريقة بديلة لو السطر فيه يوم وأرقام بدون نوع المادة
-      if (sessionsToAdd.length === 0 && !typeMatch && explicitDay) {
-         const explicitPeriod = line.match(/(?:Sun|Mon|Tue|Wed|Thu|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس)\s*:?\s*((?:\d+(?:,\d+)*\s*)+)/i);
-         if (explicitPeriod) {
-             const chunks = explicitPeriod[1].trim().split(/\s+/);
-             chunks.forEach(chunk => {
-                 sessionsToAdd.push({ day: explicitDay, pStr: chunk });
-             });
-         }
-      }
-
-      // تجاوز الأسطر الفارغة أو غير المفيدة
-      if (!code && sessionsToAdd.length === 0) return;
-
-      // 6. ترتيب وتحويل الأرقام لحصص فعلية
-      const finalSessions = sessionsToAdd.map(s => {
-          const nums = s.pStr.match(/\d+/g).map(Number).sort((a,b) => a-b);
-          return {
-              type,
-              day: s.day,
-              periodStart: nums[0],
-              periodEnd: nums[nums.length - 1]
-          };
-      });
-
-      // 7. دمج وتجميع الحصص تحت المادة المناسبة
-      if (code) {
-        if (!codeMap[code]) {
-          codeMap[code] = { code, name: name || code, cr: cr || '', sessions: [] };
-        }
-        if (name && !codeMap[code].name) codeMap[code].name = name;
-        if (cr && !codeMap[code].cr) codeMap[code].cr = cr;
-        
-        finalSessions.forEach(fs => {
-            codeMap[code].sessions.push({
-                type: fs.type,
-                day: fs.day,
-                periodStart: String(fs.periodStart),
-                periodEnd: String(fs.periodEnd)
-            });
-        });
-      } else if (finalSessions.length > 0) {
-        // حصص بدون مادة واضحة (يتم إضافتها كمادة مجهولة مؤقتاً لتعديلها لاحقاً)
-        parsed.push({
-            code: '', name: '', cr: '',
-            sessions: finalSessions.map(fs => ({
-                type: fs.type, day: fs.day,
-                periodStart: String(fs.periodStart), periodEnd: String(fs.periodEnd)
-            }))
-        });
-      }
-    });
-
-    Object.values(codeMap).forEach(entry => parsed.unshift(entry));
-
-    if (!parsed.length) {
-      alert('⚠️ ما قدرنا نستخرج مواد من هذا النص. تأكد إن النسخ من الإيدوقيت تم بشكل سليم.');
-      return;
-    }
-
-    parsed.forEach((entry, idx) => {
-      const course = newCourse({
-        code:   entry.code,
-        name:   entry.name,
-        cr:     entry.cr,
-        colour: colourFor(courses.length),
-      });
-      entry.sessions.forEach(s => {
-        course.sessions.push(newSession({
-          type:        s.type,
-          day:         s.day,
-          periodStart: String(s.periodStart),
-          periodEnd:   String(s.periodEnd || s.periodStart),
-          room:        '',
-        }));
-      });
-      // إزالة الحصة الفارغة الافتراضية اللي تجي مع إنشاء المادة الجديدة
-      if (course.sessions.length > 0 && !course.sessions[0].periodStart && course.sessions.length > 1) {
-          course.sessions.shift();
-      }
-      if (!course.sessions.length) course.sessions.push(newSession());
-      courses.push(course);
-    });
-
-    saveToStorage();
-    renderCourseList();
-    document.getElementById('pasteInput').value = '';
-    alert(`✅ تم استخراج ${parsed.length} مادة بنجاح!`);
-
-  } catch (err) {
-    alert('حدث خطأ أثناء قراءة الجدول: ' + err.message);
-    console.error(err);
-  }
-}
-
-/* ══════════════════════════════════════════════════════════
-   PERIOD → TIME HELPERS
-══════════════════════════════════════════════════════════ */
-function periodToTime(num) {
-  const p = PERIODS.find(x => x.num === Number(num));
-  return p ? { start: p.start, end: p.end } : null;
-}
-
+/* --- BUILD MOBILE CARDS --- */
+function scheduleEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+/* --- BUILD MOBILE CARDS & PRINT TABLE --- */
 function periodsToTimeRange(startNum, endNum) {
   const s = PERIODS.find(x => x.num === Number(startNum));
   const e = PERIODS.find(x => x.num === Number(endNum || startNum));
-  if (!s) return '';
-  return `${s.start}${e && e !== s ? ' – ' + e.end : ' – ' + s.end}`;
+  if (!s) return ''; return `${s.start} - ${e ? e.end : s.end}`;
 }
 
-/* ══════════════════════════════════════════════════════════
-   BUILD WEEKLY GRID
-══════════════════════════════════════════════════════════ */
-function buildScheduleGrid() {
-  const grid    = document.getElementById('schedGrid');
-  const dayCards = document.getElementById('dayCards');
-  const legend  = document.getElementById('schedLegend');
-  if (!grid) return;
+function scheduleEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function typeAr(type) { return type === 'Theoretical' ? 'نظري' : 'عملي'; }
 
-  /* Stats */
-  const totalCR    = courses.reduce((s, c) => s + (parseInt(c.cr) || 0), 0);
-  const totalSlots = courses.reduce((s, c) => s + c.sessions.length, 0);
-  document.getElementById('schedCoursesCount').textContent = `${courses.length} مادة`;
-  document.getElementById('schedTotalHrs').textContent     = `${totalCR} ساعة معتمدة`;
-  document.getElementById('schedTotalSlots').textContent   = `${totalSlots} حصة أسبوعياً`;
+function buildScheduleCards() {
+  const container = document.getElementById('dayCards');
+  if(!container) return;
 
-  /* ── DESKTOP GRID ──
-     Layout approach: explicit grid-row / grid-column placement.
-     Row 1 = header. Rows 2..N+1 = period rows.
-     Columns: 1 = time, 2=Sun, 3=Mon, 4=Tue, 5=Wed, 6=Thu
-     Spanned sessions use grid-row: span N so they visually
-     cover multiple period rows without breaking the grid flow.
-  ── */
-  grid.innerHTML = '';
+  const totalCR = courses.reduce((s, c) => s + (parseInt(c.cr) || 0), 0);
+  document.getElementById('schedCoursesCount').textContent = courses.length;
+  document.getElementById('schedTotalHrs').textContent = totalCR;
 
-  const DAY_COL = { Sun: 2, Mon: 3, Tue: 4, Wed: 5, Thu: 6 };
-  const N_ROWS  = PERIODS.length; /* 9 */
-
-  /* ── Set explicit grid template ── */
-  grid.style.gridTemplateColumns = '80px repeat(5, 1fr)';
-  grid.style.gridTemplateRows    = `40px repeat(${N_ROWS}, 72px)`;
-
-  /* ── HEADER ROW (row 1) ── */
-  /* Empty corner */
-  const corner = document.createElement('div');
-  corner.className = 'sched-col-head';
-  corner.style.gridRow = '1';
-  corner.style.gridColumn = '1';
-  grid.appendChild(corner);
-
-  DAYS.forEach((d, i) => {
-    const h = document.createElement('div');
-    h.className = 'sched-col-head';
-    h.textContent = d.ar;
-    h.style.gridRow    = '1';
-    h.style.gridColumn = String(i + 2);
-    grid.appendChild(h);
-  });
-
-  /* ── TIME COLUMN (col 1, rows 2..N+1) ── */
-  PERIODS.forEach((period, i) => {
-    const tc = document.createElement('div');
-    tc.className = 'sched-time-cell';
-    tc.style.gridRow    = String(i + 2);
-    tc.style.gridColumn = '1';
-    tc.innerHTML = `
-      <span class="sched-period-num">${period.num}</span>
-      <span class="sched-period-time">${period.start} – ${period.end}</span>
-      ${period.num === BREAK_AFTER ? '<span class="sched-period-break">↕ ظهر</span>' : ''}`;
-    grid.appendChild(tc);
-  });
-
-  /* ── EMPTY BACKGROUND CELLS (every day × every period) ── */
-  PERIODS.forEach((period, pi) => {
-    DAYS.forEach((day, di) => {
-      const bg = document.createElement('div');
-      bg.className = 'sched-cell';
-      bg.style.gridRow    = String(pi + 2);
-      bg.style.gridColumn = String(di + 2);
-      grid.appendChild(bg);
-    });
-  });
-
-  /* ── BUILD slotMap: day-startPeriod → { course, session, span } ── */
-  const slotMap = {};
-  courses.forEach(course => {
-    course.sessions.forEach(sess => {
-      if (!sess.day || !sess.periodStart) return;
-      const start = parseInt(sess.periodStart);
-      const end   = Math.max(start, parseInt(sess.periodEnd || sess.periodStart));
-      const span  = end - start + 1;
-      const key   = `${sess.day}-${start}`;
-      /* If two sessions overlap same slot, keep first */
-      if (!slotMap[key]) slotMap[key] = { course, session: sess, start, span };
-    });
-  });
-
-  /* ── PLACE SESSION BLOCKS using explicit grid placement ── */
-  Object.values(slotMap).forEach(({ course, session, start, span }) => {
-    const col = DAY_COL[session.day];
-    if (!col) return;
-    const row = start + 1; /* +1 because row 1 is header */
-
-    const block = document.createElement('div');
-    block.className = 'sched-slot';
-    block.style.gridRow    = `${row} / span ${span}`;
-    block.style.gridColumn = String(col);
-    block.style.margin     = '2px';
-    block.style.cssText   += `;background:${course.colour}22;border-right:3px solid ${course.colour};color:${course.colour};z-index:2`;
-    block.innerHTML = `
-      <span class="sched-slot__code">${course.code}</span>
-      <span class="sched-slot__name">${course.name || course.code}</span>
-      <span class="sched-slot__type">${typeAr(session.type)}</span>
-      ${session.room ? `<span class="sched-slot__room">📍 ${session.room}</span>` : ''}`;
-    grid.appendChild(block);
-  });
-
-  /* ── MOBILE DAY CARDS ── */
-  dayCards.innerHTML = '';
+  container.innerHTML = '';
+  
+  // بناء كروت عرض الجوال
   DAYS.forEach(day => {
     const daySessions = [];
     courses.forEach(course => {
       course.sessions.forEach(sess => {
-        if (sess.day === day.key && sess.periodStart) {
-          daySessions.push({ course, session: sess });
-        }
+        if (sess.day === day.key && sess.periodStart) daySessions.push({ course, session: sess });
       });
     });
     daySessions.sort((a, b) => parseInt(a.session.periodStart) - parseInt(b.session.periodStart));
 
     const card = document.createElement('div');
     card.className = 'day-card';
-    const count = daySessions.length ? `${daySessions.length} حصة` : 'لا توجد حصص';
-    card.innerHTML = `
-      <div class="day-card__header">
-        <span>${day.ar}</span>
-        <span>${count}</span>
-      </div>
-      <div class="day-card__sessions" id="dc-${day.key}"></div>`;
-
-    const sessContainer = card.querySelector(`#dc-${day.key}`);
+    card.innerHTML = `<div class="day-card__header"><span>${day.ar}</span><span>${daySessions.length ? daySessions.length+' حصص' : ''}</span></div>`;
+    
     if (!daySessions.length) {
-      sessContainer.innerHTML = '<p class="day-card__empty">لا توجد حصص هذا اليوم</p>';
+      card.innerHTML += '<p class="day-card__empty">لا توجد حصص في هذا اليوم</p>';
     } else {
       daySessions.forEach(({ course, session }) => {
         const timeRange = periodsToTimeRange(session.periodStart, session.periodEnd);
-        const s = document.createElement('div');
-        s.className = 'day-session';
-        s.style.cssText = `background:${course.colour}18;border-right-color:${course.colour}`;
-        s.innerHTML = `
-          <div class="day-session__time">${timeRange}</div>
-          <div class="day-session__info">
-            <p class="day-session__name">${course.name || course.code}</p>
-            <p class="day-session__meta">${course.code} · ${typeAr(session.type)}${session.room ? ' · ' + session.room : ''}</p>
+        card.innerHTML += `
+          <div class="day-session" style="border-right: 4px solid ${course.colour}">
+            <div class="day-session__time">${timeRange}</div>
+            <div class="day-session__info">
+              <p class="day-session__name">${scheduleEscape(course.code || 'بدون كود')}</p>
+              <p class="day-session__meta">
+    ${typeAr(session.type)}
+    ${session.room ? ` · قاعة ${scheduleEscape(session.room)}` : ''}${session.building ? ` · مبنى ${scheduleEscape(session.building)}` : ''}
+</p>
+            </div>
           </div>`;
-        sessContainer.appendChild(s);
       });
     }
-    dayCards.appendChild(card);
+    container.appendChild(card);
   });
 
-  /* ── LEGEND ── */
-  legend.innerHTML = `<p class="sched-legend__title">المواد المسجّلة</p><div class="sched-legend__grid" id="legendGrid"></div>`;
-  const legendGrid = legend.querySelector('#legendGrid');
-  courses.forEach(c => {
-    if (!c.name && !c.code) return;
-    const item = document.createElement('div');
-    item.className = 'legend-item';
-    item.innerHTML = `
-      <div class="legend-dot" style="background:${c.colour}"></div>
-      <span class="legend-label">${c.name || c.code}</span>
-      ${c.cr ? `<span class="legend-cr">${c.cr} س</span>` : ''}`;
-    legendGrid.appendChild(item);
-  });
+  // بناء جدول الطباعة الاحترافي
+  buildPrintTable(totalCR);
 }
 
-function typeAr(type) {
-  if (!type) return '';
-  const map = { Theoretical: 'نظري', Practical: 'عملي' };
-  return map[type] || type;
-}
-
-/* ══════════════════════════════════════════════════════════
-   PRINT & CUSTOMIZATION
-══════════════════════════════════════════════════════════ */
-const printPanel = document.getElementById('printPanel');
-
-// 1. زر الطباعة الرئيسي يفتح النافذة بدلاً من الطباعة المباشرة
-document.getElementById('printBtn')?.addEventListener('click', () => {
-  if (!document.getElementById('step-view').classList.contains('active')) {
-    buildScheduleGrid();
-    document.querySelectorAll('.step-panel').forEach(p => p.classList.toggle('active', p.id === 'step-view'));
-    document.querySelectorAll('.step-tab').forEach(t => t.classList.toggle('active', t.dataset.step === 'view'));
-  }
-  printPanel.removeAttribute('hidden'); // إظهار نافذة التخصيص
-});
-
-// 2. إغلاق النافذة
-document.getElementById('printPanelClose')?.addEventListener('click', () => printPanel.setAttribute('hidden', ''));
-document.getElementById('printPanelClose2')?.addEventListener('click', () => printPanel.setAttribute('hidden', ''));
-
-// 3. زر "طباعة الآن" يقرأ التخصيصات ويطبع
-document.getElementById('doPrintBtn')?.addEventListener('click', () => {
-  const el = id => document.getElementById(id);
+function buildPrintTable(totalCR) {
+  const tableHead = document.getElementById('printTableHeader');
+  const tableBody = document.getElementById('printTableBody');
+  if (!tableHead || !tableBody) return;
   
-  /* ── تعبئة بيانات هيدر الطباعة ── */
-  const totalCR = courses.reduce((s, c) => s + (parseInt(c.cr) || 0), 0);
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
+  document.getElementById('printCourseCount').textContent = courses.length;
+  document.getElementById('printTotalHrs').textContent = totalCR;
+  
+  // 1. بناء رأس الجدول (أرقام الفترات)
+  let thHtml = '<th class="day-col">اليوم</th>';
+  PERIODS.forEach(p => {
+      thHtml += `
+    <th>
+        <span class="period-number">الفترة ${p.num}</span>
+        <span class="period-time">${p.start}</span>
+    </th>
+`;
+  });
+  tableHead.innerHTML = thHtml;
+  
+  // 2. بناء صفوف الأيام
+  let trHtml = '';
+  DAYS.forEach(day => {
+      trHtml += `<tr><th>${day.ar}</th>`;
+      
+      let currentPeriod = 1;
+      while (currentPeriod <= 15) {
+          let foundSession = null;
+          let parentCourse = null;
+          
+          for (let c of courses) {
+              const s = c.sessions.find(x => x.day === day.key && parseInt(x.periodStart) === currentPeriod);
+              if (s) { foundSession = s; parentCourse = c; break; }
+          }
+          
+          if (foundSession) {
+              const start = parseInt(foundSession.periodStart);
+              const end = parseInt(foundSession.periodEnd || foundSession.periodStart);
+              const colspan = Math.max(1, Math.min(16-currentPeriod, (Number.isFinite(end) ? end : start) - start + 1));
+              
+              trHtml += `<td class="filled-slot" colspan="${colspan}" style="background-color: ${parentCourse.colour} !important;">
+                 ${scheduleEscape(parentCourse.code || 'مادة')}
+<span class="slot-type">
+    ${typeAr(foundSession.type)}
+    ${foundSession.room ? ` | ${scheduleEscape(foundSession.room)}` : ''}
+</span>
+              </td>`;
+              currentPeriod += colspan; // القفز بعدد ساعات المادة
+          } else {
+              trHtml += `<td class="empty-slot"></td>`;
+              currentPeriod++;
+          }
+      }
+      trHtml += `</tr>`;
+  });
+  tableBody.innerHTML = trHtml;
+}
 
-  if (el('printCoursesCount')) el('printCoursesCount').textContent = courses.length;
-  if (el('printCrCount')) el('printCrCount').textContent = totalCR;
+/* ============================================================
+   ATTACH ALL EVENT LISTENERS AFTER DOM LOADS
+   ============================================================ */
 
-  const meta = el('printMeta');
-  if (meta) {
-    const codes = courses.filter(c => c.code || c.name).map(c => c.code || c.name).join(' · ');
-    meta.textContent = codes ? `${codes} · ${dateStr}` : dateStr;
+/* =========================================
+   MADKHAL — SMART EDUGATE PARSER
+   ========================================= */
+
+
+/* =============================
+   MADKHAL EDUGATE PARSER V2
+   Supports pasted HTML table + plain copied text.
+   No department/building hardcoded allowlist.
+   ============================= */
+let edugatePastedTable = null;
+
+function edugateClean(value) {
+    return String(value || '')
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/[\u200e\u200f\u00a0]/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+}
+
+const EDUGATE_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'];
+const EDUGATE_DAY_LABELS = { sun:'Sun', mon:'Mon', tue:'Tue', wed:'Wed', thu:'Thu',
+    'الأحد':'Sun','الاثنين':'Mon','الثلاثاء':'Tue','الأربعاء':'Wed','الخميس':'Thu' };
+
+function edugatePeriods(raw) {
+    const nums = String(raw || '').replace(/\s+/g, '').split(',')
+        .map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 15);
+    if (!nums.length) return null;
+    return { periodStart: String(Math.min(...nums)), periodEnd: String(Math.max(...nums)) };
+}
+
+function edugateCode(value) {
+    const found = edugateClean(value).match(/^([A-Z]{2,6})\s*(\d{3,4}[A-Z]?)\b/i);
+    return found ? `${found[1].toUpperCase()} ${found[2].toUpperCase()}` : '';
+}
+
+function edugateGroup(entries) {
+    const map = new Map();
+    for (const item of entries) {
+        if (!item.code) continue;
+        if (!map.has(item.code)) map.set(item.code, {
+            code:item.code, name:item.name || '', cr:item.cr || '', sessions:[]
+        });
+        const dest = map.get(item.code);
+        if (!dest.name && item.name) dest.name = item.name;
+        if (!dest.cr && item.cr) dest.cr = item.cr;
+        for (const session of item.sessions || []) {
+            if (!dest.sessions.some(old =>
+                old.day === session.day &&
+                old.periodStart === session.periodStart &&
+                old.periodEnd === session.periodEnd &&
+                old.type === session.type &&
+                old.room === session.room
+            )) dest.sessions.push(session);
+        }
+    }
+    return [...map.values()];
+}
+
+/* Clipboard HTML preserves empty day cells, unlike copied plain text. */
+function edugateFromHTML(html) {
+    if (!html || !/<table[\s>]/i.test(html)) return [];
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const candidates = [];
+    for (const table of doc.querySelectorAll('table')) {
+        const rows = [...table.querySelectorAll('tr')];
+        let headerIndex = -1, index = {};
+        for (let i = 0; i < rows.length; i++) {
+            const labels = [...rows[i].children].filter(x => /^(TD|TH)$/i.test(x.tagName))
+                .map(x => edugateClean(x.textContent).toLowerCase());
+            const lookup = {
+                code: labels.findIndex(x => /course\s*code/.test(x)),
+                name: labels.findIndex(x => /course\s*name/.test(x)),
+                activity: labels.findIndex(x => /^activity$/.test(x)),
+                sun: labels.findIndex(x => /^sun$/.test(x)),
+                mon: labels.findIndex(x => /^mon$/.test(x)),
+                tue: labels.findIndex(x => /^tue$/.test(x)),
+                wed: labels.findIndex(x => /^wed$/.test(x)),
+                thu: labels.findIndex(x => /^thu$/.test(x)),
+                room: labels.findIndex(x => /^room$/.test(x)),
+                building: labels.findIndex(x => /^building$/.test(x)),
+                cr: labels.findIndex(x => /^cr$/.test(x))
+            };
+            if (lookup.code >= 0 && lookup.activity >= 0) {
+                headerIndex = i; index = lookup; break;
+            }
+            // Edugate commonly uses 2-row headers, and the second header omits Code/Name.
+            if (labels.includes('activity') && labels.includes('sun') && labels.includes('room')) {
+                index = { code:0,name:1,cr:2,activity:6,sun:7,mon:8,tue:9,wed:10,thu:11,building:12,room:13 };
+                headerIndex = i; break;
+            }
+        }
+        if (headerIndex < 0) continue;
+        for (const tr of rows.slice(headerIndex + 1)) {
+            const cols = [...tr.children].filter(x => /^(TD|TH)$/i.test(x.tagName))
+                .map(x => edugateClean(x.textContent));
+            const value = k => index[k] >= 0 ? (cols[index[k]] || '') : '';
+            const code = edugateCode(value('code'));
+            if (!code) continue;
+            const type = /practical|lab/i.test(value('activity')) ? 'Practical' : 'Theoretical';
+            const sessions = [];
+            for (const day of EDUGATE_DAYS) {
+                const slot = edugatePeriods(value(day.toLowerCase()));
+                if (slot) sessions.push({ ...slot, day, type, room:value('room'),building:value('building') });
+            }
+            candidates.push({
+                code, name:value('name'),
+                cr: /^[1-6]$/.test(value('cr')) ? value('cr') : '',
+                sessions
+            });
+        }
+    }
+    return edugateGroup(candidates);
+}
+
+const EDUGATE_ROW =
+    /\b([A-Z]{2,6})\s+(\d{3,4}[A-Z]?)\s+([A-Za-z][A-Za-z0-9 ()&.,/'-]{1,110}?)\s+(Theoretical|Practical|Laboratory|Lab)\b/gi;
+
+function edugateFromText(raw) {
+    const normalized = edugateClean(raw);
+    const found = [...normalized.matchAll(EDUGATE_ROW)];
+    const entries = [], warnings = [];
+    for (let i = 0; i < found.length; i++) {
+        const m = found[i], code = `${m[1].toUpperCase()} ${m[2].toUpperCase()}`;
+        const details = normalized.slice(m.index + m[0].length,
+            i + 1 < found.length ? found[i+1].index : normalized.length);
+        const type = /practical|lab/i.test(m[4]) ? 'Practical' : 'Theoretical';
+        // Only the leading part after Activity can contain the period groups.
+        // Everything after the first building phrase belongs to location/staff metadata.
+        const buildingAt = details.search(/\b(?:Wing\s*\d+|EE\s*Building|[A-Z]{2,5}\s+Building|Blackboard|FIELD[\s-]*GYM|MIT\s+First|Building\s+(?:Ground|First|Second)|Ground\s*Floor|First\s*Floor)\b/i);
+        const beforeLocation = (buildingAt >= 0 ? details.slice(0,buildingAt) : details).trim();
+        // When column breaks collapse into spaces, Sec+Seq can occur before Building.
+        // Do not mistake CR/CT numbers after Sec+Seq for additional lecture periods.
+        const secSeq = /(?:^|\s)\d{1,2}\s+\d{2,4}(?=\s|$)/.exec(beforeLocation);
+        const periodArea = (secSeq ? beforeLocation.slice(0,secSeq.index) : beforeLocation).trim();
+        const location = buildingAt >= 0 ? details.slice(buildingAt) : '';
+        const sessions = [];
+        const labeled = [...periodArea.matchAll(/\b(Sun|Mon|Tue|Wed|Thu|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس)\s*:?\s*(\d{1,2}(?:\s*,\s*\d{1,2})*)/gi)];
+        if (labeled.length) {
+            for (const label of labeled) {
+                const period = edugatePeriods(label[2]);
+                if (period) sessions.push({ ...period, day:EDUGATE_DAY_LABELS[label[1].toLowerCase()] || '', type });
+            }
+        } else {
+            // Plain text has already lost the blank Sun/Mon/Tue cells: no reliable day can be deduced.
+            for (const token of periodArea.split(/\s+/)) {
+                if (!/^\d{1,2}(?:,\d{1,2})*$/.test(token)) continue;
+                const period = edugatePeriods(token);
+                if (period) sessions.push({ ...period, day:'', type });
+            }
+        }
+        let building = '', room = '', cr = '';
+        if (location) {
+            const buildingMatch = location.match(/^(Wing\s*\d+\s*-\s*(?:Ground|First|Second)\s*Floor|EE\s*Building\s*(?:Ground|First|Second)?\s*(?:Floor)?|[A-Z]{2,5}\s+Building\s*(?:Ground|First|Second)?\s*(?:Floor)?|Blackboard\s*-\s*Blackboard|FIELD[\s-]*GYM|MIT\s+First\s+Floor|Building\s+(?:Ground|First|Second)\s*Floor)/i);
+            building = buildingMatch ? edugateClean(buildingMatch[1]) : '';
+            // Room may occur after Floor or be pushed after the lecturer's name.
+            const roomAfterFloor = location.match(/\bFloor\s+([A-Z]{1,3}\d{2,5}|\d{3,5}|Blackboard)\b/i);
+            const alphanumericRoom = location.match(/\b([A-Z]{1,3}\d{2,5})\b/i);
+            const numericRoom = location.match(/^(?:[\s\S]*?\bFloor)\s+(\d{3,5})\b/i);
+            room = roomAfterFloor?.[1] || alphanumericRoom?.[1] || numericRoom?.[1] || '';
+            // Text copy often reorders CR/CT and Sec/Seq near building/room.
+            // Extract only if the 2-column CR/CT pair is unambiguous.
+            const cleanLoc = location.replace(/\b(?:[A-Z]{1,3}\d{2,5})\b/g,' ')
+                .replace(/\bFloor\b/ig,' ');
+            const numbers = cleanLoc.match(/\b\d{1,4}\b/g) || [];
+            const sectionSeq = numbers.findIndex((n,j) => j+2 < numbers.length &&
+                Number(n) >= 1 && Number(n) <= 30 &&
+                Number(numbers[j+1]) >= 40 && Number(numbers[j+1]) <= 2000 &&
+                Number(numbers[j+2]) >= 1 && Number(numbers[j+2]) <= 6);
+            if (sectionSeq >= 0 && sectionSeq + 3 < numbers.length &&
+                Number(numbers[sectionSeq+3]) >= 1 && Number(numbers[sectionSeq+3]) <= 6) {
+                cr = numbers[sectionSeq+2];
+            }
+        }
+        if (!sessions.length) warnings.push(`${code}: لم تُعرف فترات المحاضرة`);
+        else if (sessions.some(s => !s.day)) warnings.push(`${code}: يلزم تحديد يوم المحاضرة`);
+        entries.push({code,name:edugateClean(m[3]),cr,sessions:sessions.map(s=>({...s,room,building}))});
+    }
+    return { courses:edugateGroup(entries), warnings };
+}
+
+function edugateImport(entries, warnings = []) {
+    if (!entries.length) {
+        alert('لم يتم التعرف على المواد. تأكد أنك نسخت جدول الإيدوقيت كاملًا.');
+        return;
+    }
+    const existing = new Set(courses.map(c => c.code));
+    const additions = entries.filter(c => !existing.has(c.code));
+    for (const item of additions) {
+        const course = newCourse({ code:item.code,name:item.name,cr:item.cr });
+        for (const s of item.sessions) course.sessions.push(newSession(s));
+        if (!course.sessions.length) course.sessions.push(newSession());
+        courses.push(course);
+    }
+    saveToStorage();
+    renderCourseList();
+    const missingDays = additions.reduce((count, c) => count + c.sessions.filter(s=>!s.day).length, 0);
+    const missingCR = additions.filter(c=>!c.cr).length;
+    const message = [
+        `تم التعرف على ${entries.length} مادة، وإضافة ${additions.length} مادة جديدة.`,
+        missingDays ? `${missingDays} حصة تحتاج تحديد اليوم من القائمة.` : 'تم استخراج أيام المحاضرات.',
+        missingCR ? `${missingCR} مادة تحتاج مراجعة الساعات المعتمدة.` : '',
+        warnings.length ? 'راجع القاعات والمباني قبل الاعتماد النهائي.' : ''
+    ].filter(Boolean).join('\n');
+    if (typeof showAlert === 'function') showAlert('نتيجة استيراد الجدول',message,'✅');
+    else alert(message);
+}
+
+document.getElementById('pasteInput')?.addEventListener('paste', event => {
+    const html = event.clipboardData?.getData('text/html') || '';
+    edugatePastedTable = html.includes('<table') ? html : null;
+});
+
+document.getElementById('pasteInput')?.addEventListener('input', event => {
+    if (!event.inputType?.startsWith('insertFromPaste')) edugatePastedTable = null;
+});
+
+document.getElementById('parseBtn')?.addEventListener('click', () => {
+    const input = document.getElementById('pasteInput');
+    const raw = input?.value || '';
+    if (!raw.trim()) { alert('الصق الجدول أولًا'); return; }
+    try {
+        let entries = edugatePastedTable ? edugateFromHTML(edugatePastedTable) : [];
+        const warnings = [];
+        if (!entries.length) {
+            const plain = edugateFromText(raw);
+            entries = plain.courses;
+            warnings.push(...plain.warnings);
+        }
+        edugateImport(entries,warnings);
+        if (entries.length) { input.value=''; edugatePastedTable=null; }
+    } catch (error) {
+        console.error('EDUGATE v2 parse failed',error);
+        alert('تعذر استخراج الجدول. تحقق من صيغة النسخ أو أرسل النص للدعم.');
+    }
+});
+
+
+/* =========================================
+   MADKHAL — RESTORE SCHEDULE CONTROLS
+   ========================================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+
+    // استعادة المواد المحفوظة
+    loadFromStorage();
+    renderCourseList();
+
+// ربط التبويبات العلوية بالدالة الأساسية
+document.querySelectorAll('.sched-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        switchStep(btn.dataset.step);
+    });
+});
+
+// ضبط حالة التبويبات عند فتح الصفحة
+switchStep('input');
+
+    // بناء الجدول والانتقال إليه
+    document.getElementById('buildScheduleBtn')
+        ?.addEventListener('click', () => {
+            switchStep('view');
+        });
+
+    // الرجوع من الجدول إلى إدخال المواد
+    document.getElementById('backToInputBtn')
+        ?.addEventListener('click', () => {
+            switchStep('input');
+        });
+
+    // إضافة مادة يدويًا
+    document.getElementById('addCourseBtn')
+        ?.addEventListener('click', () => {
+            const course = newCourse();
+            course.sessions.push(newSession());
+
+            courses.push(course);
+            saveToStorage();
+            renderCourseList();
+        });
+
+    // حذف جميع المواد
+    document.getElementById('clearAllBtn')
+        ?.addEventListener('click', () => {
+
+            if (!courses.length) return;
+
+            if (!confirm('هل تريد حذف جميع المواد من الجدول؟')) {
+                return;
+            }
+
+            courses = [];
+            courseSeq = 0;
+            sessionSeq = 0;
+
+            saveToStorage();
+            renderCourseList();
+            buildScheduleCards();
+        });
+
+});
+
+
+/* =========================================
+   MADKHAL — FIXED IMAGE SHARE SYSTEM
+   ========================================= */
+
+document.getElementById('exportScheduleBtn')
+?.addEventListener('click', async () => {
+
+    const btn = document.getElementById('exportScheduleBtn');
+    if (btn.disabled) return;
+
+    const originalHTML = btn.innerHTML;
+    try {
+        btn.disabled = true;
+        btn.textContent = 'جاري تجهيز الجدول...';
+        buildScheduleCards();
+        // Draw directly to a canvas: no CDN, no temporary visible DOM, no file:// image CORS.
+        const rows = [...document.querySelectorAll('#printTableBody tr')];
+        if (!courses.length) { alert('أضف مادة واحدة على الأقل قبل الحفظ.'); return; }
+        if (checkConflicts().length) { alert('فيه تعارض بين الحصص. عدّل الفترات قبل حفظ الجدول حتى ما تختفي أي حصة من الصورة.'); return; }
+        const canvas = document.createElement('canvas');
+        const W = 1600, H = 890, scale = 2;
+        canvas.width = W * scale; canvas.height = H * scale;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas unavailable');
+        ctx.scale(scale, scale);
+        const box = (x,y,w,h,color,r=12) => {ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();};
+        const text = (value,x,y,size=18,color='#16243a',weight=600,maxWidth=1400,align='center') => {ctx.font=`${weight} ${size}px Arial, sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.direction='rtl';ctx.fillText(String(value),x,y,maxWidth);};
+        box(0,0,W,H,'#ffffff',0);box(40,34,W-80,122,'#0755a5',20);
+        text('الجدول الدراسي الأسبوعي',W-72,78,36,'#ffffff',800,1000,'right');
+        text('مدخل | Portal',72,78,27,'#ffffff',800,380,'left');
+        text(`إجمالي المواد: ${courses.length}     •     الساعات المعتمدة: ${document.getElementById('printTotalHrs').textContent}`,W-72,126,21,'#dbeafe',600,1000,'right');
+        const left=40,right=W-40,dayW=112,gap=5,col=(right-left-dayW)/15,top=188,headH=80,rowH=111;
+        box(right-dayW,top,dayW-gap,headH,'#007bc4');text('اليوم',right-dayW/2,top+40,20,'#fff',700);
+        PERIODS.forEach((p,i)=>{const x=right-dayW-(i+1)*col;box(x,top,col-gap,headH,'#112b50');text(`الفترة ${p.num}`,x+(col-gap)/2,top+25,16,'#fff',700,col-10);text(p.start,x+(col-gap)/2,top+54,16,'#dcecff',600,col-10)});
+        rows.forEach((tr,i)=>{
+            const y=top+headH+gap+i*rowH;box(right-dayW,y,dayW-gap,rowH-gap,'#eaf2fc');text(tr.cells[0].textContent.trim(),right-dayW/2,y+rowH/2,20,'#0755a5',700,dayW-12);
+            let index=0;for(const cell of [...tr.cells].slice(1)){
+                const span=cell.colSpan||1,w=col*span-gap,x=right-dayW-(index+span)*col;const filled=cell.classList.contains('filled-slot');
+                box(x,y,w,rowH-gap,filled?(cell.style.backgroundColor||'#60a5fa'):'#f1f5f9');
+                if(filled){const title=[...cell.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' ');text(title,x+w/2,y+32,19,'#10243d',800,w-8);text(cell.querySelector('.slot-type')?.textContent.trim().replace(/\s+/g,' ')||'',x+w/2,y+69,15,'#10243d',600,w-8);}
+                index+=span;
+            }
+        });
+        text('تم الإنشاء بواسطة منصة مدخل  •  juportal.online',W/2,H-32,19,'#52627a',600);
+        const blob = await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG conversion failed')),'image/png'));
+        const file = new File([blob], 'Madkhal-Schedule.png', {type:'image/png'});
+        showScheduleSharePreview(blob,file);
+    } catch(error) {
+        console.error('Schedule export:',error);
+        alert('تعذّر تجهيز صورة الجدول. أعد المحاولة.');
+    } finally {
+        btn.disabled=false;
+        btn.innerHTML=originalHTML;
+    }
+});
+
+
+/* =========================================
+   IMAGE PREVIEW + NATIVE SHARE
+   ========================================= */
+
+function showScheduleSharePreview(blob, file) {
+
+    // منع تكرار المعاينة
+    document.getElementById('madkhalShareOverlay')?.remove();
+
+    const imageURL = URL.createObjectURL(blob);
+
+    const overlay = document.createElement('div');
+    overlay.id = 'madkhalShareOverlay';
+    overlay.className = 'schedule-share-overlay';
+
+    overlay.innerHTML = `
+        <div class="schedule-share-panel">
+
+            <div class="schedule-share-heading">
+                <div>
+                    <h3>جدولك جاهز! 🎉</h3>
+                    <p>تقدر تحفظ الصورة أو تشاركها مع زملائك</p>
+                </div>
+
+                <button type="button"
+                    id="closeScheduleShare"
+                    class="schedule-share-close">
+                    ✕
+                </button>
+            </div>
+
+            <div class="schedule-share-image">
+                <img id="schedulePreviewImage"
+                    alt="صورة الجدول الدراسي">
+            </div>
+
+            <div class="schedule-share-actions">
+                <button type="button"
+                    id="nativeScheduleShare"
+                    class="schedule-native-share">
+                    <i class="fi fi-rr-share"></i>
+                    مشاركة الصورة
+                </button>
+
+                <button type="button"
+                    id="downloadScheduleImage"
+                    class="schedule-download-btn">
+                    <i class="fi fi-rr-download"></i>
+                    حفظ الصورة
+                </button>
+            </div>
+
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    overlay.querySelector('#schedulePreviewImage').src = imageURL;
+
+    const close = () => {
+        overlay.remove();
+        URL.revokeObjectURL(imageURL);
+    };
+
+    overlay.querySelector('#closeScheduleShare')
+        .addEventListener('click', close);
+
+    // الاستدعاء مباشرة عند الضغط دون await قبله
+    overlay.querySelector('#nativeScheduleShare')
+        .addEventListener('click', () => {
+
+            if (
+                typeof navigator.share === 'function' &&
+                typeof navigator.canShare === 'function' &&
+                navigator.canShare({ files: [file] })
+            ) {
+                navigator.share({
+                    files: [file],
+                    title: 'جدولي الدراسي | منصة مدخل'
+                }).catch(error => {
+                    if (error.name !== 'AbortError') {
+                        console.error('Native share failed:', error);
+                        alert('المشاركة غير متاحة. استخدم حفظ الصورة.');
+                    }
+                });
+
+            } else {
+                alert(
+                    'المشاركة المباشرة غير مدعومة في هذا المتصفح. استخدم حفظ الصورة.'
+                );
+            }
+        });
+
+    // تحميل الصورة أو عرضها للحفظ على الآيفون
+    overlay.querySelector('#downloadScheduleImage')
+        .addEventListener('click', () => {
+
+            const isIOS =
+                /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (
+                    navigator.platform === 'MacIntel' &&
+                    navigator.maxTouchPoints > 1
+                );
+
+            if (isIOS) {
+                const preview = window.open(imageURL, '_blank');
+
+                if (!preview) {
+                    alert(
+                        'اضغط مطولاً على صورة الجدول بالأعلى ثم اختر حفظ في الصور.'
+                    );
+                }
+                return;
+            }
+
+            const a = document.createElement('a');
+            a.href = imageURL;
+            a.download = 'Madkhal-Schedule.png';
+
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        });
+}
+
+/* Schedule guide: initialized after DOM exists; merged directly into schedule.js */
+(() => {
+  function setupScheduleHelp() {
+    const trigger=document.getElementById('schedHelpOpen');
+    const guide=document.getElementById('schedHelpDialog');
+    const viewer=document.getElementById('schedImageViewer');
+    if (!trigger||!guide||!viewer||trigger.dataset.helpReady) return;
+    trigger.dataset.helpReady='1';
+    const modal=guide.querySelector('.sched-help-modal');
+    let previousOverflow='', zoom=1, previouslyFocused=null;
+    const zoomImage=document.getElementById('schedZoomImage');
+    const scroller=document.getElementById('schedImageScroll');
+    const zoomLabel=document.getElementById('schedZoomValue');
+    const updateZoom=(value)=>{
+      zoom=Math.max(.5,Math.min(3,Math.round(value*10)/10));
+      zoomImage.style.width=Math.round(1103*zoom)+'px';
+      zoomLabel.textContent=Math.round(zoom*100)+'%';
+    };
+    const openGuide=()=>{previouslyFocused=document.activeElement;previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';guide.hidden=false;modal.focus();};
+    const closeGuide=()=>{viewer.hidden=true;guide.hidden=true;document.body.style.overflow=previousOverflow;previouslyFocused?.focus?.();};
+    const closeViewer=()=>{viewer.hidden=true;document.getElementById('schedImageOpen')?.focus();};
+    trigger.addEventListener('click',openGuide);
+    document.getElementById('schedHelpClose')?.addEventListener('click',closeGuide);
+    document.getElementById('schedHelpDone')?.addEventListener('click',closeGuide);
+    guide.addEventListener('click',e=>{if(e.target===guide)closeGuide();});
+    document.getElementById('schedImageOpen')?.addEventListener('click',()=>{viewer.hidden=false;updateZoom(Math.max(1,Math.min(1.4,scroller.clientWidth/1103)));scroller.scrollLeft=0;scroller.scrollTop=0;document.getElementById('schedImageClose')?.focus();});
+    document.getElementById('schedImageClose')?.addEventListener('click',closeViewer);
+    document.getElementById('schedZoomIn')?.addEventListener('click',()=>updateZoom(zoom+.25));
+    document.getElementById('schedZoomOut')?.addEventListener('click',()=>updateZoom(zoom-.25));
+    document.getElementById('schedZoomReset')?.addEventListener('click',()=>updateZoom(1));
+    zoomImage.addEventListener('click',()=>updateZoom(zoom<2?zoom+.5:1));
+    document.addEventListener('keydown',e=>{
+      if(guide.hidden)return;
+      if(e.key==='Escape'){if(!viewer.hidden)closeViewer();else closeGuide();}
+      else if(!viewer.hidden&&(e.key==='+'||e.key==='='))updateZoom(zoom+.25);
+      else if(!viewer.hidden&&e.key==='-')updateZoom(zoom-.25);
+      if(e.key==='Tab'){
+        const parent=viewer.hidden?guide:viewer;
+        const controls=[...parent.querySelectorAll('button,a[href]')].filter(el=>el.getClientRects().length);
+        const idx=controls.indexOf(document.activeElement);
+        if(!controls.length)return;
+        if(e.shiftKey&&idx<=0){e.preventDefault();controls.at(-1).focus();}
+        else if(!e.shiftKey&&idx===controls.length-1){e.preventDefault();controls[0].focus();}
+      }
+    });
   }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupScheduleHelp,{once:true});
+  else setupScheduleHelp();
+})();
 
-  const customTitle = el('ptCustomTitle')?.value.trim();
-  if (el('printTitle')) el('printTitle').textContent = customTitle || 'الجدول الدراسي الأسبوعي';
-
-  /* ── هنا السر: قراءة التوجلز وإضافة كلاسات الإخفاء للـ Body ── */
-  document.body.classList.toggle('hide-p-code',   !el('ptShowCode').checked);
-  document.body.classList.toggle('hide-p-room',   !el('ptShowRoom').checked);
-  document.body.classList.toggle('hide-p-legend', !el('ptShowLegend').checked);
-  document.body.classList.toggle('hide-p-time',   !el('ptShowTime').checked);
-
-  /* إغلاق النافذة والطباعة */
-  document.getElementById('printPanel').setAttribute('hidden', '');
-  requestAnimationFrame(() => setTimeout(() => window.print(), 200));
-});
-
-// 4. تفعيل أزرار اختيار الثيم داخل النافذة
-document.querySelectorAll('.print-theme-btn').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    document.querySelectorAll('.print-theme-btn').forEach(b => b.classList.remove('active'));
-    e.currentTarget.classList.add('active');
-    
-    // تطبيق الثيم المختار
-    document.documentElement.setAttribute('data-print-theme', e.currentTarget.dataset.printTheme);
-    
-    const themeLabel = e.currentTarget.querySelector('span:nth-child(2)').textContent;
-    if (document.getElementById('printThemeLabel')) {
-      document.getElementById('printThemeLabel').textContent = themeLabel;
-    }
-  });
-});
-
-// 5. تفعيل أزرار حجم الخط داخل النافذة
-document.querySelectorAll('.print-size-btn').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    document.querySelectorAll('.print-size-btn').forEach(b => b.classList.remove('active'));
-    e.currentTarget.classList.add('active');
-    
-    // تطبيق الحجم المختار
-    document.documentElement.setAttribute('data-print-size', e.currentTarget.dataset.fontSize);
-    
-    const sizeLabel = e.currentTarget.textContent;
-    if (document.getElementById('printSizeLabel')) {
-      document.getElementById('printSizeLabel').textContent = sizeLabel;
-    }
-  });
-});
-
-/* ══════════════════════════════════════════════════════════
-   INIT
-══════════════════════════════════════════════════════════ */
-loadFromStorage();
-renderCourseList();
-
-/* Reveal observer */
-document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
-
-
+document.getElementById("clearPasteBtn")?.addEventListener("click",()=>{const input=document.getElementById("pasteInput");input.value="";input.dispatchEvent(new Event("input"));input.focus();});

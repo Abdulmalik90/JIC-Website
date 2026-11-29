@@ -15,13 +15,13 @@ const themeLabel    = document.getElementById('themeLabel');
 const THEME_ICONS  = { dark: '☀️', light: '🌙' };
 const THEME_LABELS = { dark: 'التبديل للوضع النهاري', light: 'التبديل للوضع الليلي' };
 
-let currentTheme = localStorage.getItem('madkhal-theme') || 'dark';
+let currentTheme = document.documentElement.dataset.theme || 'light';
 applyTheme(currentTheme, false);
 
 function applyTheme(theme, animate = true) {
   currentTheme = theme;
   html.setAttribute('data-theme', theme);
-  localStorage.setItem('madkhal-theme', theme);
+  try { localStorage.setItem('madkhal-theme', theme); } catch (_) {}
   const icon = THEME_ICONS[theme];
   if (animate) {
     [themeIcon, themeIconMb].forEach(el => {
@@ -77,7 +77,7 @@ mobileNav?.querySelectorAll('.mobile-nav__link').forEach(l => {
 ══════════════════════════════════════════════════════════ */
 function switchTab(tabId) {
   document.querySelectorAll('.tool-tab').forEach(t =>
-    t.classList.toggle('active', t.dataset.tab === tabId)
+    (t.classList.toggle('active', t.dataset.tab === tabId), t.setAttribute('aria-selected',String(t.dataset.tab===tabId)))
   );
   document.querySelectorAll('.tool-panel').forEach(p =>
     p.classList.toggle('active', p.id === `${tabId}-panel`)
@@ -95,6 +95,16 @@ document.querySelectorAll('[data-tab]').forEach(el => {
     mobileNav?.classList.remove('is-open');
   });
 });
+
+/* Open the correct tool when arriving from the main portal or command search. */
+function openToolFromHash() {
+  const routes = { '#gpa':'gpa', '#abs':'abs', '#conv':'conv', '#gpa-calculator':'gpa', '#absence-calculator':'abs', '#grade-converter':'conv', '#gpa-panel':'gpa', '#abs-panel':'abs', '#conv-panel':'conv' };
+  const tab = routes[location.hash];
+  if (tab) switchTab(tab);
+}
+window.addEventListener('hashchange', openToolFromHash);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openToolFromHash);
+else openToolFromHash();
 
 /* ══════════════════════════════════════════════════════════
    HELPERS
@@ -291,7 +301,7 @@ document.getElementById('calcGpaBtn').addEventListener('click', () => {
   if (prevH > 0) {
     let prevQualityPoints = 0;
 
-    if (!isNaN(prevQP) && prevQP >= 0) {
+    if (!isNaN(prevQP) && prevQP >= 0 && prevQP <= prevH * currentScale) {
       /* Use raw QP directly */
       prevQualityPoints = prevQP;
     } else if (!isNaN(prevG) && prevG >= 0 && prevG <= currentScale) {
@@ -322,11 +332,14 @@ document.getElementById('gpaResetBtn').addEventListener('click', () => {
 ══════════════════════════════════════════════════════════ */
 document.getElementById('calcAbsBtn').addEventListener('click', () => {
   clearErr('absError');
-  const lec   = parseInt(document.getElementById('absLec').value);
-  const weeks = parseInt(document.getElementById('absWeeks').value) || 16;
-  const curr  = parseInt(document.getElementById('absCurrent').value);
+  const lec   = Number(document.getElementById('absLec').value);
+  const weeks = Number(document.getElementById('absWeeks').value);
+  const abs = Number(document.getElementById('absCurrent').value);
+  const late = Number(document.getElementById('absLate').value);
+  const curr = abs + Math.floor(late / 3);
+  if (![weeks,abs,late].every(Number.isInteger) || weeks < 1 || weeks > 30 || abs < 0 || late < 0) { showErr('absError','تحقق من الأسابيع والغياب والتأخر'); return; }
 
-  if (isNaN(lec) || lec < 1) { showErr('absError', 'أدخل عدد المحاضرات أسبوعياً'); return; }
+  if (!Number.isInteger(lec) || lec < 1 || lec > 20) { showErr('absError', 'أدخل عدد المحاضرات أسبوعياً'); return; }
 
   const total  = weeks * lec;
   const maxAbs = Math.floor(total * 0.20);
@@ -347,7 +360,8 @@ document.getElementById('calcAbsBtn').addEventListener('click', () => {
     const remaining = maxAbs - curr;
     progressW.style.display = '';
     document.getElementById('absProgressLabel').textContent = `${curr} / ${maxAbs}`;
-    const pct  = Math.min((curr / maxAbs) * 100, 100);
+    const pct = Math.min(curr / (total * .2) * 100, 100);
+    document.getElementById("absRate").textContent = `نسبة الغياب: ${(curr / total * 100).toFixed(1)}% · ساعة واحدة = ${(100 / total).toFixed(1)}%`;
     const fill = document.getElementById('absProgressFill');
     fill.style.width = '0%';
     setTimeout(() => { fill.style.width = pct + '%'; }, 50);
@@ -373,6 +387,8 @@ document.getElementById('absResetBtn').addEventListener('click', () => {
   document.getElementById('absResult').classList.remove('show');
   document.getElementById('absLec').value = '';
   document.getElementById('absCurrent').value = '';
+  document.getElementById('absLate').value = '';
+  document.getElementById('absRate').textContent = '';
   document.getElementById('absWeeks').value = '16';
 });
 
