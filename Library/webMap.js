@@ -11,10 +11,10 @@ const themeIconMb=document.getElementById('themeIconMobile');
 const themeLabel=document.getElementById('themeLabel');
 const ICONS={dark:'☀️',light:'🌙'};
 const LABELS={dark:'التبديل للوضع النهاري',light:'التبديل للوضع الليلي'};
-let currentTheme=localStorage.getItem('madkhal-theme')||'dark';
+let currentTheme=document.documentElement.dataset.theme || 'light';
 applyTheme(currentTheme,false);
 function applyTheme(theme,animate=true){
-  currentTheme=theme;html.setAttribute('data-theme',theme);localStorage.setItem('madkhal-theme',theme);
+  currentTheme=theme;html.setAttribute('data-theme',theme);try { localStorage.setItem('madkhal-theme',theme); } catch (_) {}
   const icon=ICONS[theme];
   if(animate){
     [themeIcon,themeIconMb].forEach(el=>{el.style.transform='rotate(360deg) scale(0)';el.style.opacity='0';});
