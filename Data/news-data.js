@@ -1,65 +1,22 @@
-// news-data.js
-const newsData = [
-	
-	{
-    id: 1,
-    title: " تـوزيع الاسابيع الدراسية 2026 🚀",
-    content: `
-توزيع اسابيع السنة الدراسية الجديدة لكليات ومعاهد الجبيل الصناعية وينبع الصناعية
-     
-    `,
-    image: "https://i.postimg.cc/3NZtmyTr/11111.jpg",
-    date: "2026-08-20T12:44:00",
-    author: "رائد الزهراني",
-    category: "الكليات والمعاهد"
-},
-{
-    id: 2,
-    title: " تهنئة الطلاب المستجدين 🫡",
-    content: `
-توزيع اسابيع السنة الدراسية الجديدة لكليات ومعاهد الجبيل الصناعية وينبع الصناعية
-     
-    `,
-    image: "https://i.postimg.cc/bY0Kqwx6/IMG-5418.jpg",
-    date: "2026-08-20T12:44:00",
-    author: "رائد الزهراني",
-    category: "الكليات والمعاهد"
-},
-	
-{
-    id: 3,
-    title: " البث المباشر لحفل التخرج للعام 2026 🎓",
-    content: `
-تابع حفل تخرج الطلاب لكليات ومعاهد الجبيل الصناعية وينبع الصناعية
-     
-    `,
-    image: "https://i.postimg.cc/SQVxGrYN/IMG-9190.jpg",
-    date: "2026-10-20T12:44:00",
-    author: "رائد الزهراني",
-    category: "الكليات والمعاهد"
-},
-	
-{
-    id: 4,
-    title: " تعديل رسمي على التقويم الاكاديمي 📅",
-    content: `
-تعديل رسمي وهام للتقويم الاكاديمي واضافة اجازات اضافية
-     
-    `,
-    image: "https://i.postimg.cc/fWGxFWsw/IMG-9435.jpg",
-    date: "2026-10-22T12:44:00",
-    author: "رائد الزهراني",
-    category: "الكليات والمعاهد"
+/* Shared published Google Sheets CSV feed for the website only. */
+window.PortalNews = (() => {
+const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vSuoxkfsi2A0UA8P5C95MDgzfhsKWhGPscPmGmNsj7JGZESTOCSSik8yN8CfoUdnCT8exkcIAp7uZJt/pub?gid=695451602&single=true&output=csv';
+const KEY='portal-news-cache-v2';let cached=false,inFlight=null;
+function parseCSV(text){
+ text=String(text).replace(/^\uFEFF/,'');const rows=[];let row=[],field='',quoted=false;
+ function endField(){row.push(field.trim());field=''}function endRow(){endField();rows.push(row);row=[]}
+ for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++}else if(quoted||field===''){quoted=!quoted}else field+=c;}else if(!quoted&&c===',')endField();else if(!quoted&&(c==='\n'||c==='\r')){if(c==='\r'&&text[i+1]==='\n')i++;endRow()}else field+=c;}
+ if(quoted)throw new Error('Incomplete CSV');if(field||row.length)endRow();if(!rows.length)return [];
+ const headers=rows.shift().map(h=>h.toLowerCase().trim());if(!headers.includes('title')&&!headers.includes('العنوان'))throw new Error('Unexpected feed columns');
+ return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||''])));
 }
-];
-
-// دالة للحصول على خبر بواسطة ID
-function getNewsArticleById(articleId) {
-    return newsData.find(article => article.id === parseInt(articleId));
+function mapRows(rows){return rows.filter(r=>r.title||r['العنوان']).map((r,i)=>({id:r.id||String(i),index:i,title:r.title||r['العنوان'],author:r.author||r['الكاتب']||'مَدخل',date:r.date||r['التاريخ']||'',tag:r.tag||r['التاق']||r['الوسم']||'',body:r.body||r['الخبر']||r['المحتوى']||'',cover:r.cover||r['الصورة']||''})).reverse()}
+async function load(){cached=false;let error;for(let attempt=0;attempt<2;attempt++){
+ const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),6500);
+ try{const response=await fetch(CSV_URL,{signal:controller.signal,credentials:'omit',redirect:'follow',cache:attempt?'reload':'default'});if(!response.ok)throw new Error(`HTTP ${response.status}`);const text=await response.text();if(/^\s*</.test(text)||!text.trim())throw new Error('Expected CSV');const articles=mapRows(parseCSV(text));try{localStorage.setItem(KEY,JSON.stringify({time:Date.now(),articles}))}catch(_){}return articles;}catch(e){error=e}finally{clearTimeout(timeout)}
+ }
+ console.warn('Google Sheets feed unavailable:',error);try{const entry=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(entry?.articles)){cached=true;return entry.articles}}catch(_){}return null;
 }
-
-// دالة للحصول على جميع الأخبار
-function getAllNewsArticles() {
-    return newsData.sort((a, b) => new Date(b.date) - new Date(a.date));
-}
-
+function fetchNews(){if(!inFlight)inFlight=load().finally(()=>{inFlight=null});return inFlight;}
+return {fetch:fetchNews,parseCSV,isCached:()=>cached};
+})();
