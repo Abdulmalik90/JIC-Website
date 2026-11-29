@@ -685,3 +685,21 @@ html { background-color: var(--status-bar-bg); }
     pointer-events: none;
 }
 .notif-panel { top: calc(85px + env(safe-area-inset-top, 0px)); }
+
+/* Global Safe Area */
+html {
+    background-color: var(--bg-color);
+}
+
+:root {
+    --status-bar-color: #ffffff;
+}
+
+[data-theme="dark"] {
+    --status-bar-color: #1e1e1e;
+}
+
+app-header {
+    padding-top: env(safe-area-inset-top, 0px);
+    background-color: var(--status-bar-color);
+}
