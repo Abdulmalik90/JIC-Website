@@ -670,3 +670,18 @@ ad-banner {
     font-family: 'Tajawal', sans-serif;
     border: 1px solid rgba(255, 255, 255, 0.2);
 }
+
+/* iOS status bar / safe area — follows the existing theme */
+:root { --status-bar-bg: #ffffff; color-scheme: light; }
+:root[data-theme="dark"] { --status-bar-bg: #1e1e1e; color-scheme: dark; }
+html { background-color: var(--status-bar-bg); }
+.elegant-header { padding-top: env(safe-area-inset-top, 0px); }
+.elegant-header::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--status-bar-bg);
+    pointer-events: none;
+}
+.notif-panel { top: calc(85px + env(safe-area-inset-top, 0px)); }

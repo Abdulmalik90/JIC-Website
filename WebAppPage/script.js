@@ -501,3 +501,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
+
+
+// Keep the browser chrome in sync with the existing theme system.
+(function () {
+    const root = document.documentElement;
+    function syncStatusBar() {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = root.dataset.theme === 'dark' ? '#1e1e1e' : '#ffffff';
+    }
+    syncStatusBar();
+    new MutationObserver(syncStatusBar).observe(root, {
+        attributes: true, attributeFilter: ['data-theme']
+    });
+})();
