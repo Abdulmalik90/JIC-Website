@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /private/
-Sitemap: https://juportal.online/sitemap.xml
+Sitemap: https://juportal.online/sitemap1.xml

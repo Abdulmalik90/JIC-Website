@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>404 — الصفحة غير موجودة | مَدخل</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
 
-  <style>
+<html data-theme="dark" dir="rtl" lang="ar">
+<head><script>if(location.protocol.startsWith("http")){const b=document.createElement("base");b.href=location.origin+"/";document.head.append(b)}</script><script>try{document.documentElement.dataset.theme=localStorage.getItem('madkhal-theme')||'light'}catch(e){}</script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>404 — الصفحة غير موجودة | مَدخل</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<style>
     /* ── VARIABLES ─────────────────────────────────────── */
     :root {
       --bg:          #0b0d11;
@@ -456,231 +456,39 @@ body.dark-mode .logo-dark,
       .search-btn { width: 100%; justify-content: center; }
     }
   </style>
-</head>
-<body>
-
-  <!-- ===== HEADER ===== -->
-  <header class="header" id="header">
-    <div class="header__inner">
+<link href="./style.css?v=12.1" rel="stylesheet"/></head>
+<body class="portal-subpage portal-v8 -page">
+<!-- ===== HEADER ===== -->
+<header class="header portal-unified-header" id="header">
+<div class="container header__inner">
 <!-- Logo -->
-<a href="./index.html" class="header__logo" aria-label="مَدخل - الرئيسية">
-  <!-- شعار اللايت مود -->
-  <img src="./Images/logo.png" class="logo-light" alt="شعار مدخل">
-  
-  <!-- شعار الدارك مود -->
-  <img src="./Images/iconic logo white full@4x.png" class="logo-dark" alt="شعار مدخل">
+<a aria-label="مَدخل - الرئيسية" class="header__logo" href="./index.html">
+<!-- شعار اللايت مود -->
+<img alt="شعار مدخل" class="logo-light" src="./Images/logo.png"/>
+<!-- شعار الدارك مود -->
+<img alt="شعار مدخل" class="logo-dark" src="./Images/iconic logo white full@4x.png"/>
 </a>
+<!-- Desktop Nav -->
+<nav aria-label="القائمة الرئيسية" class="header__nav"><a class="nav-link" href="./Tools/tools.html">الأدوات</a><a class="nav-link" href="./Library/regulations.html">الموسوعة</a><a class="nav-link" href="./Majors/depMajors.html">التخصصات</a><a class="nav-link" href="./Updates/news.html">الأخبار</a></nav>
+<div class="header-actions"><button aria-label="البحث في مدخل" class="portal-search" id="portalSearch" type="button"> <svg fill="none" height="18" stroke="currentColor" stroke-width="1.7" viewbox="0 0 24 24" width="18"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"></path></svg><span>بحث</span><kbd>Ctrl K</kbd></button><button aria-label="تبديل المظهر" class="theme-toggle" id="themeToggle">
+<span class="theme-toggle__icon" id="themeIcon">☀️</span>
+</button><a class="nav-cta" href="./WebAppPage/index.html" rel="noopener" target="_blank">تطبيق الجوال ↗</a><button aria-controls="mobileNav" aria-expanded="false" aria-label="فتح القائمة" class="header__burger" id="burger">
+<span></span><span></span><span></span>
+</button></div>
+</div>
+<!-- Mobile Drawer -->
+<nav aria-label="القائمة المتنقلة" class="mobile-nav" id="mobileNav"><a class="mobile-nav__link" href="./Tools/tools.html">الأدوات</a><a class="mobile-nav__link" href="./Library/regulations.html">الموسوعة</a><a class="mobile-nav__link" href="./Majors/depMajors.html">التخصصات</a><a class="mobile-nav__link" href="./Updates/news.html">الأخبار</a><a class="mobile-nav__link" href="./WebAppPage/index.html">تطبيق مدخل ↗</a><button hidden style="display:none" id="themeToggleMobile" type="button"><span id="themeIconMobile"></span><span id="themeLabel"></span></button></nav>
+</header>
+<!-- ===== MAIN ===== -->
+<main class="error-workspace"><section class="error-hero"><div><p class="error-kicker">مدخل / صفحة غير موجودة</p><h1>الظاهر إنك ضيّعت الطريق.</h1><p>الرابط غير متاح أو انتقل لمكان ثاني. تقدر ترجع للرئيسية أو تبحث عن الخدمة اللي تبيها.</p><div class="error-actions"><a href="./index.html">العودة للرئيسية ←</a><button type="button" onclick="document.getElementById('portalSearch').click()">ابحث في مدخل</button></div></div><div class="error-art" aria-hidden="true">404<span>↗</span></div></section><section class="error-links"><h2>وين كنت تبي تروح؟</h2><a href="./Tools/tools.html">الأدوات الدراسية <span>←</span></a><a href="./Library/regulations.html">موسوعة مدخل <span>←</span></a><a href="./Majors/depMajors.html">التخصصات <span>←</span></a><a href="./Updates/news.html">الأخبار <span>←</span></a></section></main>
+<!-- ===== FOOTER ===== -->
+<footer class="footer portal-footer"><div class="container footer-simple"><div class="footer-identity"><div class="footer__brand">
+<div aria-hidden="true" class="logo-mark">
+<img alt="شعار مدخل" class="logo-light" src="./Images/logo.png" style="height:28px;width:auto;"/>
+<img alt="شعار مدخل" class="logo-dark" src="./Images/iconic logo white full@4x.png" style="height:28px;width:auto;"/>
+</div>
+</div><p>من الطلاب، للطلاب.</p></div><nav aria-label="روابط المبادرة" class="footer-simple-links"><a href="./index.html#about">عن مدخل</a><a href="https://forms.office.com/r/CsBDhj3mQ9" rel="noopener" target="_blank">اقتراحات</a><a href="https://t.me/razhran" rel="noopener" target="_blank">تواصل معنا</a><a href="https://drive.google.com/file/d/16Lm6bth7auNGN9dPaVBuo1SX1KzANbyz/view?usp=sharing" rel="noopener" target="_blank">سياسة الاستخدام</a><a href="https://x.com/juportall" rel="noopener" target="_blank">𝕏</a><a href="https://t.me/JuPortalsa" rel="noopener" target="_blank">تليجرام</a></nav><small>© 2026 Portal · مبادرة طلابية مستقلة</small></div></footer>
 
-      <nav class="header__nav" aria-label="القائمة">
-        <a href="./index.html" class="nav-link">الرئيسية</a>
-        <a href="./Library/regulations.html" class="nav-link">الموسوعة</a>
-        <a href="./Tools/tools.html" class="nav-link">الغيابات</a>
-        <a href="./Updates/news.html" class="nav-link">الأخبار</a>
-        <a href="./WebAppPage/index.html" class="nav-cta">تطبيق الويب</a>
-        <button class="theme-toggle" id="themeToggle" aria-label="تبديل المظهر">
-          <span class="theme-toggle__icon" id="themeIcon">☀️</span>
-        </button>
-      </nav>
-
-      <button class="header__burger" id="burger" aria-label="فتح القائمة" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
-
-    <nav class="mobile-nav" id="mobileNav">
-      <a href="./index.html" class="mobile-nav__link">🏠 الرئيسية</a>
-      <a href="./Tools/tools.html" class="mobile-nav__link">📊 حساب المعدل</a>
-      <a href="./Updates/news.html" class="mobile-nav__link">📰 الأخبار</a>
-      <a href="./Library/regulations.html" class="mobile-nav__link">📋 المكتبة</a>
-      <a href="./WebAppPage/index.html" class="mobile-nav__link mobile-nav__cta">تطبيق الويب ←</a>
-      <button class="mobile-nav__theme" id="themeToggleMobile">
-        <span id="themeIconMobile">☀️</span>
-        <span id="themeLabel">التبديل للوضع النهاري</span>
-      </button>
-    </nav>
-  </header>
-
-  <!-- ===== MAIN ===== -->
-  <main>
-
-    <!-- Background -->
-    <div class="bg" aria-hidden="true">
-      <div class="blob blob--1"></div>
-      <div class="blob blob--2"></div>
-      <div class="grid-overlay"></div>
-    </div>
-
-    <div class="content">
-
-      <!-- Orbit + glitch number -->
-      <div class="orbit-wrap" aria-hidden="true">
-        <div class="orbit"><div class="orbit__dot"></div></div>
-        <div class="orbit orbit--2"><div class="orbit__dot"></div></div>
-        <span class="error-num" data-text="404">404</span>
-      </div>
-
-      <!-- Badge -->
-      <div class="badge">
-        <span class="badge__dot"></span>
-        صفحة غير موجودة
-      </div>
-
-      <!-- Text -->
-      <h1 class="title">الظاهر انك ضيعت 😅</h1>
-      <p class="subtitle">
-        الصفحة اللي تبيها ما حصلناها — ممكن تكون الرابط غلط أو الصفحة انتقلت لمكان ثاني.
-        دور على اللي تبيه من هنا أو ارجع للرئيسية.
-      </p>
-
-      <!-- CTA buttons -->
-      <div class="actions">
-        <a href="./index.html" class="btn btn--primary">
-          <span class="btn__icon">🏠</span> الصفحة الرئيسية
-        </a>
-        <a href="./WebAppPage/index.html" class="btn btn--ghost">
-          <span class="btn__icon">📊</span> تطبيق الويب
-        </a> 
-        <button class="btn btn--ghost" onclick="history.back()">
-          <span class="btn__icon">←</span> الصفحة السابقة
-        </button>
-      </div>
-
-      <!-- Quick links -->
-      <div class="quick-links">
-        <p class="quick-links__label">أو انتقل مباشرةً إلى</p>
-        <div class="quick-links__row">
-          <a href="./Library/regulations.html"  class="pill">📋 الموسوعة</a>
-          <a href="./College/jic.html"                          class="pill">🏛️ حساب الموزونة</a>
-          <a href="./Updates/news.html"                        class="pill">📰 الاخبار</a>
-          <a href="./Library/webMap.html"                    class="pill">🗺️ خريطة الموقع</a>
-        </div>
-      </div>
-
-      <!-- Fun strip -->
-      <div class="fun-strip" aria-live="polite">
-        <span class="fun-strip__icon" id="funIcon">💡</span>
-        <p class="fun-strip__text" id="funText">جاري التحميل...</p>
-      </div>
-
-    </div>
-  </main>
-
-  <!-- ===== FOOTER ===== -->
-  <footer>
-    <div class="footer__inner">
- <div class="footer__brand">
-        <span class="logo-mark__text">مَدخل</span>
-      </div>
-      <p class="footer__copy">© 2026 مَدخل — مبادرة طلابية مستقلة. جميع الحقوق محفوظة.</p>
-      <a href="./index.html" class="footer__link">juportal.online</a>
-    </div>
-  </footer>
-
-  <script>
-    /* ── THEME ─────────────────────────────────────────── */
-    const html          = document.documentElement;
-    const themeToggle   = document.getElementById('themeToggle');
-    const themeToggleMb = document.getElementById('themeToggleMobile');
-    const themeIcon     = document.getElementById('themeIcon');
-    const themeIconMb   = document.getElementById('themeIconMobile');
-    const themeLabel    = document.getElementById('themeLabel');
-
-    const ICONS  = { dark: '☀️', light: '🌙' };
-    const LABELS = { dark: 'التبديل للوضع النهاري', light: 'التبديل للوضع الليلي' };
-
-    let currentTheme = localStorage.getItem('madkhal-theme') || 'dark';
-    applyTheme(currentTheme, false);
-
-    function applyTheme(theme, animate = true) {
-      currentTheme = theme;
-      html.setAttribute('data-theme', theme);
-      localStorage.setItem('madkhal-theme', theme);
-      const icon = ICONS[theme], label = LABELS[theme];
-
-      if (animate) {
-        [themeIcon, themeIconMb].forEach(el => {
-          el.style.transform = 'rotate(360deg) scale(0)';
-          el.style.opacity   = '0';
-        });
-        setTimeout(() => {
-          [themeIcon, themeIconMb].forEach(el => {
-            el.textContent  = icon;
-            el.style.cssText = 'transform:rotate(0)scale(1);opacity:1;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s ease';
-          });
-        }, 200);
-      } else {
-        themeIcon.textContent   = icon;
-        themeIconMb.textContent = icon;
-      }
-      if (themeLabel) themeLabel.textContent = label;
-    }
-
-    const toggleTheme = () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
-    themeToggle?.addEventListener('click', toggleTheme);
-    themeToggleMb?.addEventListener('click', toggleTheme);
-    document.addEventListener('keydown', e => { if (e.shiftKey && e.key === 'D') toggleTheme(); });
-
-    /* ── HEADER SCROLL ─────────────────────────────────── */
-    const headerEl = document.getElementById('header');
-    window.addEventListener('scroll', () => {
-      headerEl?.classList.toggle('is-scrolled', window.scrollY > 20);
-    }, { passive: true });
-
-    /* ── BURGER ────────────────────────────────────────── */
-    const burger    = document.getElementById('burger');
-    const mobileNav = document.getElementById('mobileNav');
-    burger?.addEventListener('click', () => {
-      const open = burger.classList.toggle('is-open');
-      mobileNav?.classList.toggle('is-open', open);
-      burger.setAttribute('aria-expanded', open);
-    });
-    mobileNav?.querySelectorAll('.mobile-nav__link').forEach(l => {
-      l.addEventListener('click', () => {
-        burger.classList.remove('is-open');
-        mobileNav.classList.remove('is-open');
-      });
-    });
-
-    document.getElementById('searchBtn')?.addEventListener('click', doSearch);
-    document.getElementById('siteSearch')?.addEventListener('keydown', e => {
-      if (e.key === 'Enter') doSearch();
-    });
-
-    /* ── FUN TIPS ──────────────────────────────────────── */
-    const TIPS = [
-      { icon: '💡', text: 'وانت تحسب معدلك — ادخل <strong>صفحة حساب المعدل</strong> وحط درجاتك مباشرة!' },
-      { icon: '📅', text: 'تبي تعرف كم غياب باقيلك؟ جرّب <strong>أداة حساب الغيابات</strong> — بتحسبها لك ثانية.' },
-      { icon: '🔗', text: 'الرابط اللي تعطيه لزميلك لازم يبدأ بـ <strong>juportal.online</strong> عشان يوصل صح.' },
-      { icon: '🌙', text: 'تقدر تبدّل بين الوضع الليلي والنهاري من زر <strong>☀️</strong> في الشريط العلوي.' },
-      { icon: '🗺️', text: 'مو لاقي الصفحة اللي تبيها؟ جرّب <strong>خريطة الموقع</strong> — فيها كل شيء.' },
-      { icon: '✈️', text: 'انضم لـ <strong>قناة تليجرام مَدخل</strong> عشان ما تفوتك أي أخبار للكلية.' },
-      { icon: '⌨️', text: 'اضغط <strong>Shift + D</strong> للتبديل السريع بين المظهر الليلي والنهاري.' },
-      { icon: '📱', text: 'مَدخل موجود كـ <strong>تطبيق PWA</strong> — ثبّته من متصفحك وافتحه زي أي تطبيق.' },
-    ];
-
-    let tipIndex = Math.floor(Math.random() * TIPS.length);
-
-    function showTip(idx) {
-      const el   = document.getElementById('funText');
-      const icon = document.getElementById('funIcon');
-      const tip  = TIPS[idx % TIPS.length];
-      if (!el) return;
-      el.style.opacity   = '0';
-      el.style.transform = 'translateY(6px)';
-      setTimeout(() => {
-        icon.textContent = tip.icon;
-        el.innerHTML     = tip.text;
-        el.style.transition = 'opacity .4s ease, transform .4s ease';
-        el.style.opacity    = '1';
-        el.style.transform  = 'translateY(0)';
-      }, 300);
-    }
-
-    showTip(tipIndex);
-    // Cycle tips every 5s, also on click
-    setInterval(() => { tipIndex++; showTip(tipIndex); }, 5000);
-    document.querySelector('.fun-strip')?.addEventListener('click', () => { tipIndex++; showTip(tipIndex); });
-  </script>
-
+<script src="./script.js?v=12.1"></script>
 </body>
 </html>

@@ -1,3 +1,6 @@
+/* Portal — page-specific entry points; never run home handlers on inner pages. */
+if (document.documentElement.classList.contains("portal-home")) {
+(() => {
 /* ============================================================
    MADKHAL — Home Page script.js
    ============================================================ */
@@ -5,104 +8,23 @@
 /* ══════════════════════════════════════════════════════════
    RENDER: NEWS (Horizontal Cards)
    ══════════════════════════════════════════════════════════ */
-function renderNews() {
-  const track = document.getElementById("news-track");
-  if (!track) return;
-  track.innerHTML = "";
-
-  // جلب آخر 3 أخبار فقط
-  const latestNews = NEWS_DATA.slice(0, 3);
-
-  latestNews.forEach(item => {
-    const el = document.createElement("div");
-    el.className = "card-horizontal";
-    el.innerHTML = `
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.2rem;">
-        <span class="news-item__tag" style="margin:0;">${item.tag}</span>
-        <span style="font-size: 1.5rem;">${item.icon}</span>
-      </div>
-      <h3 class="tool-card__title" style="font-size: 1rem;">${item.title}</h3>
-      <p class="tool-card__body" style="font-size: 0.85rem;">${item.body}</p>
-      <p class="news-item__meta" style="margin-top:auto; font-size:0.75rem;">${item.meta}</p>
-    `;
-    track.appendChild(el);
-  });
-}
-
 /* الستــــارة PWA */
-
-document.addEventListener("DOMContentLoaded", () => {
-    // نحدد إذا الشاشة مقاسها جوال (أقل من 768 بكسل)
-    const isMobile = window.innerWidth < 768;
-    
-    // نشيك إذا اختار "البقاء في الموقع" من قبل
-    const hasChosenDesktop = sessionStorage.getItem('stay_on_desktop');
-    
-    const mobileModal = document.getElementById('mobile-redirect-modal');
-    const stayBtn = document.getElementById('continue-desktop');
-
-    if (isMobile && !hasChosenDesktop && mobileModal) {
-        // نأخر الظهور ثانية وحدة عشان ما تصقع بوجهه أول ما يفتح الرابط
-        setTimeout(() => {
-            mobileModal.classList.add('active');
-            document.body.style.overflow = 'hidden'; // نمنع السكرول عشان يركز عالنافذة
-        }, 1000);
-    }
-
-    if (stayBtn) {
-        stayBtn.addEventListener('click', () => {
-            mobileModal.classList.remove('active');
-            document.body.style.overflow = '';
-            // نحفظ الخيار عشان ما نطلعه له مرة ثانية
-            localStorage.setItem('stay_on_desktop', 'true');
-        });
-    }
-}); 
 
 /* ══════════════════════════════════════════════════════════
    RENDER: NEWS (Clickable Cards)
    ══════════════════════════════════════════════════════════ */
-function renderNews() {
-  const track = document.getElementById("news-track");
-  if (!track) return;
-  track.innerHTML = "";
-
-  let latestNews = [];
-  if (typeof getAllNewsArticles === 'function') {
-      latestNews = getAllNewsArticles().slice(0, 3);
-  } else {
-      console.warn("تأكد من استدعاء ملف news-data.js");
-      return;
-  }
-
-  latestNews.forEach(article => {
-    const el = document.createElement("div");
-    el.className = "card-horizontal";
-    el.style.cursor = "pointer"; // يخلي المؤشر (يد) عشان يبين إنه ينضغط
-    
-    // حدث الضغط: يحفظ الآي دي ويحولك للخبر
-    el.onclick = () => {
-        localStorage.setItem('currentArticleId', article.id);
-        window.location.href = './Updates/news.html';
-    };
-    
-    const dateObj = new Date(article.date);
-    const formattedDate = dateObj.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-
-    const imgSrc = article.image ? article.image : ''; 
-    const imgHtml = imgSrc ? `<img src="${imgSrc}" alt="${article.title}" class="card-news-img">` : `<div class="card-news-img" style="display:flex; align-items:center; justify-content:center; color:var(--clr-text-faint);">لا توجد صورة</div>`;
-
-    el.innerHTML = `
-      ${imgHtml}
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.2rem;">
-        <span class="news-item__tag" style="margin:0;">${article.category || 'خبر'}</span>
-      </div>
-      <h3 class="tool-card__title" style="font-size: 1rem;">${article.title}</h3>
-      <p class="tool-card__body" style="font-size: 0.85rem;">${article.content.substring(0, 75)}...</p>
-      <p class="news-item__meta" style="margin-top:auto; font-size:0.75rem;">${formattedDate}</p>
-    `;
-    track.appendChild(el);
-  });
+async function renderNews() {
+ const track=document.getElementById('news-track'); if(!track)return;
+ const status=document.createElement('p'); status.className='feed-status'; status.setAttribute('role','status'); status.textContent='جاري تحميل الأخبار…'; track.replaceChildren(status);
+ const data=await PortalNews.fetch(); track.replaceChildren();
+ if(!data || !data.length){status.textContent=data?'لا توجد أخبار حالياً':'تعذّر تحميل الأخبار. '; if(!data){const retry=document.createElement('button');retry.textContent='إعادة المحاولة';retry.onclick=renderNews;status.append(retry);}track.append(status);track.dispatchEvent(new Event('feedchange'));return;}
+ for(const article of data.slice(0,6)){
+ const card=document.createElement('a');card.className='card-horizontal news-entry';card.href='./Updates/article.html?id='+encodeURIComponent(article.id)+'&idx='+article.index;
+ const fallback=()=>{const e=document.createElement('div');e.className='card-news-img news-placeholder';e.textContent='مدخل';return e;};
+ let cover; try{const u=new URL(article.cover);if(['https:','http:'].includes(u.protocol))cover=u.href;}catch(e){}
+ if(cover){const img=document.createElement('img');img.className='card-news-img';img.src=cover;img.alt='';img.loading='lazy';img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
+ const copy=document.createElement('div');copy.className='news-copy'; for(const [tag,cls,value] of [['span','news-item__tag',article.tag||'خبر'],['h3','tool-card__title',article.title],['p','tool-card__body',article.body.slice(0,75)+(article.body.length>75?'…':'')],['p','news-item__meta',article.date]]){const e=document.createElement(tag);e.className=cls;e.textContent=value;copy.append(e);}card.append(copy);track.append(card);
+ } if(PortalNews.isCached()){const note=document.createElement('p');note.className='feed-status cached-note';note.textContent='آخر أخبار محفوظة · تعذّر الاتصال';track.prepend(note);} track.dispatchEvent(new Event('feedchange'));
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -112,70 +34,28 @@ function renderNews() {
    RENDER: CALENDAR EVENTS (Fix Spacing Issue)
    ══════════════════════════════════════════════════════════ */
 function renderCalendarEvents() {
-  const oldContainer = document.getElementById("calender-events");
-  if (oldContainer) oldContainer.remove(); 
-
-  const track = document.getElementById("events-track");
+  const track = document.getElementById('events-track');
   if (!track) return;
-  track.innerHTML = "";
-
-  let latestEvents = [];
-  if (typeof getAllEvents === 'function') {
-      const allEvents = getAllEvents();
-      const now = new Date();
-      
-      const upcomingEvents = allEvents.filter(event => {
-          if (!event.date) return true; 
-          const dateString = String(event.date).replace(/-/g, '/').replace('T', ' ');
-          const targetDate = new Date(dateString);
-          if (isNaN(targetDate.getTime())) return true; 
-          return (targetDate - now) > -(24 * 60 * 60 * 1000); 
-      });
-      latestEvents = upcomingEvents.slice(0, 3);
-  } else {
-      return;
-  }
-
-  if (latestEvents.length === 0) {
-      track.innerHTML = '<p style="text-align: center; width: 100%; color: var(--clr-text-muted); padding: 2rem;">لا توجد أحداث قادمة حالياً</p>';
-      return;
-  }
-
-  latestEvents.forEach(ev => {
-    let targetDate = new Date().getTime(); 
-    let simpleDate = "تاريخ غير محدد";
-    
-    if(ev.date) {
-        const safeDateString = String(ev.date).replace(/-/g, '/').replace('T', ' ');
-        targetDate = new Date(safeDateString).getTime();
-        simpleDate = String(ev.date).substring(0, 10);
-    }
-    
-    const el = document.createElement("div");
-    el.className = "card-horizontal";
-    
-    // حطينا اليوم والتاريخ داخل div واحد مع flex: 1 عشان يدف العداد لتحت ويلصقون ببعض
-    el.innerHTML = `
-      <div style="display:flex; align-items:center; justify-content:space-between;">
-        <h3 class="tool-card__title" style="font-size: 1.05rem; color: var(--clr-accent); margin:0;">${ev.title || 'حدث قادم'}</h3>
-        <span class="event-item__dot"></span>
-      </div>
-      
-      <div style="margin-top: -0.3rem; flex: 1;">
-        <p style="font-size:0.75rem; color:var(--clr-text-faint); margin: 0 0 0.1rem 0;">يوم ${ev.day || ''}</p>
-        <p style="font-size: 0.85rem; color: var(--clr-text-muted); margin: 0;">${simpleDate}</p>
-      </div>
-      
-      <div class="countdown-timer" data-date="${targetDate}">
-        <div class="cd-box"><span class="cd-num days">00</span><span class="cd-label">يوم</span></div>
-        <div class="cd-box"><span class="cd-num hours">00</span><span class="cd-label">ساعة</span></div>
-        <div class="cd-box"><span class="cd-num minutes">00</span><span class="cd-label">دقيقة</span></div>
-      </div>
-    `;
-    track.appendChild(el);
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const dayNumber = value => Date.parse(value + 'T00:00:00Z') / 86400000;
+  const currentDay = dayNumber(today);
+  const upcoming = (typeof getAllEvents === 'function' ? getAllEvents() : [])
+    .filter(ev => /^\d{4}-\d{2}-\d{2}/.test(String(ev.date)) && dayNumber(ev.date.slice(0,10)) >= currentDay)
+    .sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  track.replaceChildren();
+  upcoming.forEach(ev=>{
+    const date = ev.date.slice(0,10), remaining = dayNumber(date)-currentDay;
+    const el = document.createElement('article'); el.className='home-event';
+    const tile=document.createElement('div'); tile.className='event-date-tile';
+    const day=document.createElement('strong'); day.textContent=date.slice(8,10);
+    const month=document.createElement('span'); month.textContent=new Intl.DateTimeFormat('ar-SA',{calendar:'gregory',month:'short',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z')); tile.append(day,month);
+    const copy=document.createElement('div');copy.className='event-text';
+    const title=document.createElement('h3');title.textContent=ev.title||'موعد قادم';
+    const meta=document.createElement('p');meta.textContent=(ev.day||'')+' · '+date;copy.append(title,meta);
+    const status=document.createElement('span');status.className='event-status'+(remaining===0?' event-today':'');status.textContent=remaining===0?'اليوم':remaining===1?'غداً':'بعد '+remaining+' يوم';
+    el.append(tile,copy,status);track.append(el);
   });
-
-  startCountdowns();
+  if(!upcoming.length){const p=document.createElement('p');p.className='feed-status';p.textContent='لا توجد مواعيد قادمة حالياً';track.append(p);}
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -232,31 +112,31 @@ const themeLabel     = document.getElementById("themeLabel");
 const THEME_ICONS  = { dark: "☀️", light: "🌙" };
 const THEME_LABELS = { dark: "التبديل للوضع النهاري", light: "التبديل للوضع الليلي" };
 
-let currentTheme = localStorage.getItem("madkhal-theme") || "dark";
+let currentTheme = document.documentElement.dataset.theme || "light";
 applyTheme(currentTheme, false);
 
 function applyTheme(theme, animate = true) {
   currentTheme = theme;
   html.setAttribute("data-theme", theme);
-  localStorage.setItem("madkhal-theme", theme);
+  try { localStorage.setItem("madkhal-theme", theme); } catch (_) {}
+  themeToggle?.setAttribute("aria-label", THEME_LABELS[theme]);
 
   const icon  = THEME_ICONS[theme];
   const label = THEME_LABELS[theme];
 
   if (animate) {
-    [themeIcon, themeIconMb].forEach(el => {
+    [themeIcon, themeIconMb].filter(Boolean).forEach(el => {
       el.style.transform = "rotate(360deg) scale(0)";
       el.style.opacity   = "0";
     });
     setTimeout(() => {
-      [themeIcon, themeIconMb].forEach(el => {
+      [themeIcon, themeIconMb].filter(Boolean).forEach(el => {
         el.textContent  = icon;
         el.style.cssText = "transform:rotate(0deg) scale(1); opacity:1; transition: transform .4s cubic-bezier(.34,1.56,.64,1), opacity .3s ease;";
       });
     }, 200);
   } else {
-    themeIcon.textContent   = icon;
-    themeIconMb.textContent = icon;
+    [themeIcon, themeIconMb].filter(Boolean).forEach(el => el.textContent = icon);
   }
 
   if (themeLabel) themeLabel.textContent = label;
@@ -315,26 +195,14 @@ document.querySelectorAll(".nav-dropdown").forEach(dd => {
 });
 document.addEventListener("click", e => {
   if (!e.target.closest(".nav-dropdown")) {
-    document.querySelectorAll(".nav-dropdown").forEach(dd => dd.classList.remove("is-open"));
+    document.querySelectorAll(".nav-dropdown").forEach(dd => { dd.classList.remove("is-open"); dd.querySelector("button")?.setAttribute("aria-expanded", "false"); });
   }
 });
 
 /* ══════════════════════════════════════════════════════════
    ACTIVE NAV ON SCROLL
    ══════════════════════════════════════════════════════════ */
-const sections = document.querySelectorAll("section[id]");
-const navLinks = document.querySelectorAll(".nav-link:not(.nav-link--dropdown)");
 
-window.addEventListener("scroll", () => {
-  let current = "";
-  sections.forEach(s => {
-    if (window.scrollY >= s.offsetTop - 130) current = s.id;
-  });
-  navLinks.forEach(link => {
-    const href = (link.getAttribute("href") || "").replace("#", "");
-    link.classList.toggle("active", href === current);
-  });
-}, { passive: true });
 
 /* ══════════════════════════════════════════════════════════
    REVEAL ON SCROLL
@@ -349,34 +217,6 @@ const revealObserver = new IntersectionObserver(entries => {
 }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
 
 document.querySelectorAll(".reveal").forEach(el => revealObserver.observe(el));
-
-/* ══════════════════════════════════════════════════════════
-   COUNTER ANIMATION
-   ══════════════════════════════════════════════════════════ */
-const counterObserver = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      animateCounter(e.target);
-      counterObserver.unobserve(e.target);
-    }
-  });
-}, { threshold: 0.5 });
-
-document.querySelectorAll(".stats-card__number").forEach(el => counterObserver.observe(el));
-
-function animateCounter(el) {
-  const target = parseInt(el.dataset.target, 10);
-  const dur    = 1800;
-  const start  = performance.now();
-  const step   = now => {
-    const p = Math.min((now - start) / dur, 1);
-    const e = 1 - Math.pow(2, -10 * p);
-    el.textContent = Math.round(e * target);
-    if (p < 1) requestAnimationFrame(step);
-    else el.textContent = target;
-  };
-  requestAnimationFrame(step);
-}
 
 /* ══════════════════════════════════════════════════════════
    TABS (Majors section)
@@ -430,7 +270,7 @@ backToTop?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "
    ══════════════════════════════════════════════════════════ */
 document.querySelectorAll('a[href^="#"]').forEach(a => {
   a.addEventListener("click", e => {
-    const target = document.querySelector(a.getAttribute("href"));
+    const target = document.getElementById(a.getAttribute("href").slice(1));
     if (target) {
       e.preventDefault();
       window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" });
@@ -442,6 +282,116 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
    INIT
    ══════════════════════════════════════════════════════════ */
 document.addEventListener("DOMContentLoaded", () => {
-  renderNews();
-  renderCalendarEvents();
+  for (const render of [renderNews, renderCalendarEvents]) { try { render(); } catch (error) { console.error(error); } }
+  initFeedControls();
 });
+
+/* Portal Refined — local shortcuts and command search */
+(() => {
+ const $ = id => document.getElementById(id);
+ const dialog = $('portalCommand'), input = $('commandInput'), results = $('commandResults');
+ if (!dialog || !input || !results) return;
+ const items = [
+ ['حساب الغيابات','./Tools/tools.html#absence-calculator','غياب حرمان'],
+ ['حساب المعدل','./Tools/tools.html#gpa-calculator','GPA تراكمي'],
+ ['محوّل الدرجات','./Tools/tools.html#grade-converter','درجات'],
+ ['مصمم الجداول','./Tools/schedule.html','جدول'],
+ ['الإيدوقيت','https://edugate.rcjy.edu.sa/jyup/init','edugate'],
+ ['البلاك بورد','https://jic.blackboard.com/','blackboard'],
+ ['توزيع الأسابيع','./Document/WeekCalender2026.pdf','تقويم'],
+ ['صاحب · أدوات التطبيق','./WebAppPage/Tools/Tools.html','مهام محاضرات'],
+ ['المستندات الرسمية','./Library/regulations.html#doc-container','لوائح'],
+ ['المستندات المفيدة','./Library/regulations.html#gen-doc-container','ملفات'],
+ ['الأسئلة الشائعة','./Library/regulations.html#questions-general-container','أسئلة'],
+ ['الأخبار','./Updates/news.html','اخبار'],['موسوعة مدخل','./Library/regulations.html','المكتبة مراجع لوائح'],
+ ['التخصصات','./Majors/depMajors.html','خطط'],['الأحداث القادمة','#calendar','مواعيد'],['دليل الكلية','./College/jic.html','JIC'] ];
+ const key='portal-desktop-shortcuts-v1';
+ let pins=[0,1,3,6]; try { const saved=JSON.parse(localStorage.getItem(key)); if(Array.isArray(saved)) pins=saved.filter(i=>Number.isInteger(i)&&items[i]); } catch(e){}
+ let editing=false;
+ function link(i){const a=document.createElement('a'); a.href=items[i][1]; a.textContent=items[i][0]; if(/^https:/.test(a.href)&&items[i][1].startsWith('https:')){a.target='_blank';a.rel='noopener';} return a;}
+ function shortcuts(){const box=$('portalShortcuts');box.replaceChildren(); pins.forEach(i=>box.append(link(i))); if(!pins.length) box.textContent='ثبّت الخدمات اللي تستخدمها باستمرار.';}
+ function render(){results.replaceChildren(); const q=input.value.trim().toLowerCase(); items.forEach((item,i)=>{if(!item)return;if(!item.join(' ').toLowerCase().includes(q))return;const row=document.createElement('div');row.className='command-row';row.append(link(i));const b=document.createElement('button');b.type='button';b.textContent=pins.includes(i)?'إزالة':'تثبيت';b.setAttribute('aria-pressed',String(pins.includes(i)));b.onclick=()=>{pins=pins.includes(i)?pins.filter(x=>x!==i):[...pins,i];try{localStorage.setItem(key,JSON.stringify(pins));}catch(e){} shortcuts();render();};row.append(b);results.append(row);});if(!results.children.length)results.textContent='لا توجد نتائج.';}
+ function open(mode=false){editing=mode;$('commandTitle').textContent=editing?'تخصيص الاختصارات':'البحث في مدخل';input.value='';render();if(!dialog.open)dialog.showModal();input.focus();}
+ $('portalSearch').onclick=()=>open(); if($('heroSearch')) $('heroSearch').onclick=()=>open();$('editShortcuts').onclick=()=>open(true);$('closeCommand').onclick=()=>dialog.close();input.oninput=render;input.onkeydown=e=>{if(e.key==='Enter'&&!editing){const a=results.querySelector('a');if(a){e.preventDefault();a.click();dialog.close();}}};results.addEventListener('click',e=>{if(e.target.closest('a'))dialog.close();});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open();}});dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});shortcuts();
+ $('portalDate').textContent=new Intl.DateTimeFormat('ar-SA',{calendar:'gregory',weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Riyadh'}).format(new Date());
+ // Read only: reuse existing companion data on the same origin, never migrate or overwrite.
+ try {const state=JSON.parse(localStorage.getItem('madkhal-rafiq-v1'));if(state&&Array.isArray(state.entries)){const box=$('portalCompanion');box.hidden=false;box.textContent='صاحب · '+state.entries.length+' مهمة وملاحظة محفوظة على هذا الجهاز';}}catch(e){}
+})();
+
+/* Portal 03: restrained pointer motion and one-time viewport entrance. */
+(() => {
+  const hero = document.querySelector('.hero__inner');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  if (hero && matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    hero.addEventListener('pointermove', e => {
+      if (motion.matches) return;
+      const r = hero.getBoundingClientRect();
+      hero.style.setProperty('--art-x', ((e.clientX-r.left)/r.width-.5)*22+'px');
+      hero.style.setProperty('--art-y', ((e.clientY-r.top)/r.height-.5)*15+'px');
+    }, {passive:true});
+    hero.addEventListener('pointerleave', () => {hero.style.removeProperty('--art-x');hero.style.removeProperty('--art-y');});
+  }
+  if ('IntersectionObserver' in window && !motion.matches) {
+    const observer = new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting) {e.target.classList.add('portal-enter');observer.unobserve(e.target);}
+    }), {threshold:.12});
+    document.querySelectorAll('.section-header,.tools-grid,.home-reference-grid,.majors-grid,.survey-banner,.daily-board .slider-wrapper').forEach(el=>observer.observe(el));
+  }
+})();
+
+// Close navigation on Escape and return focus to its trigger.
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  document.querySelectorAll('.nav-dropdown.is-open').forEach(dd => { dd.classList.remove('is-open'); const b=dd.querySelector('button'); b.setAttribute('aria-expanded','false'); b.focus(); });
+  if(burger?.classList.contains('is-open')) { burger.click(); burger.focus(); }
+});
+
+function initFeedControls() {
+  document.querySelectorAll('[data-feed]').forEach(group => {
+    const track = document.getElementById(group.dataset.feed);
+    const prev = group.querySelector('[data-prev]'), next = group.querySelector('[data-next]');
+    const cards = () => Array.from(track.querySelectorAll('.card-horizontal'));
+    function update() {
+      const max = track.scrollWidth-track.clientWidth;
+      prev.disabled = Math.abs(track.scrollLeft) < 3;
+      next.disabled = Math.abs(track.scrollLeft) >= max-3;
+      group.hidden = cards().length < 2 || max < 3;
+    }
+    function move(delta) { if(cards().length) track.scrollBy({left: -delta * (cards()[0].getBoundingClientRect().width+12), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}); }
+    prev.onclick = () => move(-1); next.onclick = () => move(1);
+    track.addEventListener('scroll', update, {passive:true}); window.addEventListener('resize',update); track.addEventListener('feedchange',update); update();
+  });
+}
+
+/* Home preview: pointer-responsive highlights, no motion on touch or reduced-motion. */
+if(matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion: no-preference)').matches){
+ document.querySelectorAll('.motion-surface,.tool-feature,.hero__inner').forEach(el=>{
+  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();el.style.setProperty('--spot-x',`${e.clientX-r.left}px`);el.style.setProperty('--spot-y',`${e.clientY-r.top}px`);},{passive:true});
+  el.addEventListener('pointerleave',()=>{el.style.removeProperty('--spot-x');el.style.removeProperty('--spot-y');});
+ });
+}
+
+})();
+} else {
+/* Shared interior search and fallback controls for the 404 page. */
+(()=>{
+const header=document.getElementById('header'); if(!header)return;
+const base=new URL(header.querySelector('.header__logo').getAttribute('href'),document.baseURI);
+const items=[['الرئيسية','index.html'],['حاسبة المعدل','Tools/tools.html'],['حاسبة الغيابات','Tools/tools.html#abs'],['تحويل الدرجة','Tools/tools.html#conv'],['مصمم الجداول','Tools/schedule.html'],['موسوعة مدخل','Library/regulations.html'],['المستندات الرسمية','Library/regulations.html#doc-container'],['الأدلة الطلابية','Library/regulations.html#gen-doc-container'],['الأسئلة الشائعة','Library/regulations.html#questions-general-container'],['خريطة الموقع','Library/webMap.html'],['دبلوم الكلية','Majors/depMajors.html'],['البكالوريوس','Majors/bMajors.html'],['معهد الجبيل التقني','Majors/JTImajors.html'],['الأخبار','Updates/news.html'],['كلية الجبيل الصناعية','College/jic.html'],['تطبيق مدخل','WebAppPage/index.html']];
+// The 404 page has no page-specific script. All other pages retain existing theme/menu handlers.
+if(document.querySelector('.error-workspace') || document.body.classList.contains('portal-v10')){
+ const theme=document.getElementById('themeToggle'),icon=document.getElementById('themeIcon'),burger=document.getElementById('burger'),menu=document.getElementById('mobileNav');
+ const apply=()=>{icon.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';};apply();
+ theme.addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('madkhal-theme',t)}catch(_){}apply()});
+ burger.addEventListener('click',()=>{const open=burger.classList.toggle('is-open');menu.classList.toggle('is-open',open);burger.setAttribute('aria-expanded',String(open))});
+ menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{burger.classList.remove('is-open');menu.classList.remove('is-open');burger.setAttribute('aria-expanded','false')}));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){burger.classList.remove('is-open');menu.classList.remove('is-open');burger.setAttribute('aria-expanded','false')}if(e.shiftKey&&e.key.toLowerCase()==='d'&&!e.target.matches('input,textarea,select'))theme.click()});
+}
+const dialog=document.createElement('dialog');dialog.className='shell-search';dialog.setAttribute('aria-label','البحث في مدخل');dialog.innerHTML='<div class="shell-search-head"><strong>البحث في مدخل</strong><button type="button" aria-label="إغلاق">×</button></div><input type="search" placeholder="ابحث عن أداة أو خدمة…" aria-label="بحث"/><div class="shell-search-results"></div>';document.body.append(dialog);
+const input=dialog.querySelector('input'),results=dialog.querySelector('.shell-search-results');
+function render(){results.replaceChildren();const q=input.value.trim().toLowerCase();for(const [label,url] of items){if(!label.toLowerCase().includes(q))continue;const a=document.createElement('a');a.href=new URL(url,base);a.textContent=label+' ←';results.append(a)}if(!results.children.length)results.textContent='لا توجد نتائج.'}
+function open(){input.value='';render();if(!dialog.open)dialog.showModal();input.focus()}
+header.querySelector('#portalSearch')?.addEventListener('click',open);dialog.querySelector('button').onclick=()=>dialog.close();input.oninput=render;input.onkeydown=e=>{if(e.key==='Enter')results.querySelector('a')?.click()};dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open()}});
+})();
+
+}

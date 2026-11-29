@@ -1,0 +1,20 @@
+# Local/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tmp
+__pycache__/
+node_modules/
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local release archives
+portal-v*-full.zip
+portal-v*-updated-files.zip
