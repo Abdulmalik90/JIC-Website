@@ -780,48 +780,115 @@ document.getElementById('exportScheduleBtn')
     if (btn.disabled) return;
 
     const originalHTML = btn.innerHTML;
+    let capture = null;
+    let captureHost = null;
+
     try {
         btn.disabled = true;
         btn.textContent = 'جاري تجهيز الجدول...';
-        buildScheduleCards();
-        // Draw directly to a canvas: no CDN, no temporary visible DOM, no file:// image CORS.
-        const rows = [...document.querySelectorAll('#printTableBody tr')];
+
+        if (typeof html2canvas !== 'function') {
+            throw new Error('مكتبة html2canvas غير محملة');
+        }
+
         if (!courses.length) { alert('أضف مادة واحدة على الأقل قبل الحفظ.'); return; }
-        if (checkConflicts().length) { alert('فيه تعارض بين الحصص. عدّل الفترات قبل حفظ الجدول حتى ما تختفي أي حصة من الصورة.'); return; }
-        const canvas = document.createElement('canvas');
-        const W = 1600, H = 890, scale = 2;
-        canvas.width = W * scale; canvas.height = H * scale;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Canvas unavailable');
-        ctx.scale(scale, scale);
-        const box = (x,y,w,h,color,r=12) => {ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();};
-        const text = (value,x,y,size=18,color='#16243a',weight=600,maxWidth=1400,align='center') => {ctx.font=`${weight} ${size}px Arial, sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.direction='rtl';ctx.fillText(String(value),x,y,maxWidth);};
-        box(0,0,W,H,'#ffffff',0);box(40,34,W-80,122,'#0755a5',20);
-        text('الجدول الدراسي الأسبوعي',W-72,78,36,'#ffffff',800,1000,'right');
-        text('مدخل | Portal',72,78,27,'#ffffff',800,380,'left');
-        text(`إجمالي المواد: ${courses.length}     •     الساعات المعتمدة: ${document.getElementById('printTotalHrs').textContent}`,W-72,126,21,'#dbeafe',600,1000,'right');
-        const left=40,right=W-40,dayW=112,gap=5,col=(right-left-dayW)/15,top=188,headH=80,rowH=111;
-        box(right-dayW,top,dayW-gap,headH,'#007bc4');text('اليوم',right-dayW/2,top+40,20,'#fff',700);
-        PERIODS.forEach((p,i)=>{const x=right-dayW-(i+1)*col;box(x,top,col-gap,headH,'#112b50');text(`الفترة ${p.num}`,x+(col-gap)/2,top+25,16,'#fff',700,col-10);text(p.start,x+(col-gap)/2,top+54,16,'#dcecff',600,col-10)});
-        rows.forEach((tr,i)=>{
-            const y=top+headH+gap+i*rowH;box(right-dayW,y,dayW-gap,rowH-gap,'#eaf2fc');text(tr.cells[0].textContent.trim(),right-dayW/2,y+rowH/2,20,'#0755a5',700,dayW-12);
-            let index=0;for(const cell of [...tr.cells].slice(1)){
-                const span=cell.colSpan||1,w=col*span-gap,x=right-dayW-(index+span)*col;const filled=cell.classList.contains('filled-slot');
-                box(x,y,w,rowH-gap,filled?(cell.style.backgroundColor||'#60a5fa'):'#f1f5f9');
-                if(filled){const title=[...cell.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' ');text(title,x+w/2,y+32,19,'#10243d',800,w-8);text(cell.querySelector('.slot-type')?.textContent.trim().replace(/\s+/g,' ')||'',x+w/2,y+69,15,'#10243d',600,w-8);}
-                index+=span;
-            }
+        if (checkConflicts().length) { alert('فيه تعارض بين الحصص. عدّل الفترات قبل حفظ الجدول.'); return; }
+        buildScheduleCards();
+
+        const source = document.getElementById('printLayout');
+        if (!source) {
+            throw new Error('لم يتم العثور على قالب الجدول');
+        }
+
+        // إنشاء نسخة مستقلة قابلة للتصوير
+        capture = document.createElement('div');
+        capture.className = 'schedule-capture';
+        capture.innerHTML = source.innerHTML;
+
+        // Keep the actual page untouched; only the cloned document reveals the template.
+        capture.removeAttribute('id');
+        capture.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+        captureHost = document.createElement('div');
+        captureHost.className = 'schedule-capture-host';
+        captureHost.setAttribute('aria-hidden', 'true');
+        captureHost.appendChild(capture);
+        document.body.appendChild(captureHost);
+
+        if (document.fonts?.ready) {
+            await Promise.race([
+                Promise.all([document.fonts.load('700 16px Tajawal'), document.fonts.load('800 27px Tajawal'), document.fonts.ready]),
+                new Promise(resolve => setTimeout(resolve, 5000))
+            ]);
+        }
+
+        // انتظار الصور دون تعليق التصدير للأبد
+        await Promise.all(
+            Array.from(capture.querySelectorAll('img')).map(img => {
+                if (img.complete) return Promise.resolve();
+
+                return Promise.race([
+                    new Promise(resolve => {
+                        img.addEventListener('load', resolve, { once: true });
+                        img.addEventListener('error', resolve, { once: true });
+                    }),
+                    new Promise(resolve => setTimeout(resolve, 3000))
+                ]);
+            })
+        );
+
+        const canvas = await html2canvas(capture, {
+            backgroundColor: '#ffffff',
+            scale: 2,
+            onclone: (clonedDocument, clonedCapture) => {
+                const host = clonedCapture.parentElement;
+                Object.assign(host.style, {
+                    position: 'absolute', left: '0', top: '0', width: '1320px',
+                    height: 'auto', overflow: 'visible', zIndex: '2147483647'
+                });
+            },
+            width: 1320,
+            windowWidth: 1400,
+            scrollX: 0,
+            scrollY: 0,
+            useCORS: true,
+            logging: false
         });
-        text('تم الإنشاء بواسطة منصة مدخل  •  juportal.online',W/2,H-32,19,'#52627a',600);
-        const blob = await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG conversion failed')),'image/png'));
-        const file = new File([blob], 'Madkhal-Schedule.png', {type:'image/png'});
-        showScheduleSharePreview(blob,file);
-    } catch(error) {
-        console.error('Schedule export:',error);
-        alert('تعذّر تجهيز صورة الجدول. أعد المحاولة.');
+
+        const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob(
+                result => result
+                    ? resolve(result)
+                    : reject(new Error('تعذر تحويل الجدول لصورة')),
+                'image/png'
+            );
+        });
+
+        const file = new File(
+            [blob],
+            'Madkhal-Schedule.png',
+            { type: 'image/png' }
+        );
+
+        // إظهار نافذة المعاينة
+        showScheduleSharePreview(blob, file);
+
+    } catch (error) {
+        console.error('Schedule export:', error);
+
+        if (typeof showAlert === 'function') {
+            showAlert(
+                'تعذر إنشاء الصورة',
+                'تحقق من اتصال الإنترنت أو أعد المحاولة.',
+                '⚠️'
+            );
+        } else {
+            alert('تعذر تجهيز صورة الجدول.');
+        }
+
     } finally {
-        btn.disabled=false;
-        btn.innerHTML=originalHTML;
+        captureHost?.remove();
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
     }
 });
 

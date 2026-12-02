@@ -208,3 +208,188 @@
 /* Align the schedule workspace with the website; exported image styling remains independent. */
 .schedule-page{--bg-color:var(--portal-bg);--surface-color:var(--portal-surface);--text-dark:var(--portal-ink);--text-light:var(--portal-muted);--border-color:var(--portal-line);--primary-text:var(--portal-blue)}
 .schedule-page :is(.main-input,.ci,.sched-tab-btn,.add-btn,.action-btn,.calc-btn,.clear-btn,.sched-help-done){border-radius:10px;box-shadow:none}.schedule-page :is(.main-input,.ci){background:var(--portal-bg);color:var(--portal-ink);border-color:var(--portal-line)}.schedule-page :is(.action-btn,.calc-btn,.sched-help-done,.sched-tab-btn.active){background:#0755a5;color:white}.schedule-page :is(.add-btn,.clear-btn){background:var(--portal-soft);color:var(--portal-blue);border-color:var(--portal-line)}
+
+/* Export: original app template, isolated from the website layout. */
+.schedule-capture-host { position: fixed; top: 0; left: 0; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+/* حاوية الصورة المستقلة */
+.schedule-capture {
+    width: 1320px !important;
+    min-width: 1320px !important;
+    box-sizing: border-box;
+    padding: 42px;
+    background: #ffffff !important;
+    color: #0a0b4d !important;
+    direction: rtl;
+    font-family: 'Tajawal', sans-serif;
+    border-radius: 0;
+}
+
+/* رأس الصورة */
+.schedule-capture .print-header-elegant {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 25px;
+    margin-bottom: 25px;
+    border-bottom: 3px solid #007bc4;
+}
+
+.schedule-capture .print-logo-img {
+    width: auto;
+    height: 60px;
+    object-fit: contain;
+}
+
+.schedule-capture .print-title {
+    font-size: 27px;
+    font-weight: 800;
+    color: #0a0b4d;
+    padding: 14px 24px;
+    background: #f0f7ff;
+    border: 1px solid #dcecff;
+    border-radius: 15px;
+}
+
+/* بيانات الجدول */
+.schedule-capture .print-info-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 25px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #475569;
+}
+
+.schedule-capture .print-info-bar span {
+    padding: 13px 20px;
+    background: #f5f8fd;
+    border: 1px solid #e2eaf4;
+    border-radius: 12px;
+}
+
+.schedule-capture .print-info-bar b {
+    color: #007bc4;
+    font-size: 19px;
+    margin-right: 5px;
+}
+
+/* الجدول */
+.schedule-capture .elegant-print-table {
+    width: 100%;
+    table-layout: fixed;
+    border-spacing: 4px;
+    border-collapse: separate;
+    direction: rtl;
+    text-align: center;
+}
+
+.schedule-capture .elegant-print-table th,
+.schedule-capture .elegant-print-table td {
+    height: 74px;
+    padding: 10px 4px;
+    box-sizing: border-box;
+    vertical-align: middle;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+/* رأس الفترات */
+.schedule-capture .elegant-print-table thead th {
+    background: #0a0b4d !important;
+    color: #ffffff !important;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.6;
+}
+
+.schedule-capture .elegant-print-table thead th.day-col {
+    width: 100px;
+    background: #007bc4 !important;
+}
+
+/* الأيام */
+.schedule-capture .elegant-print-table tbody th {
+    background: #eef6ff !important;
+    color: #0a0b4d !important;
+    border: 1px solid #d4e7ff;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+/* الخانات الفارغة */
+.schedule-capture .elegant-print-table td.empty-slot {
+    background: #f5f7fb !important;
+    border: 1px solid #edf0f5;
+}
+
+/* المواد */
+.schedule-capture .elegant-print-table td.filled-slot {
+    color: #ffffff !important;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.5;
+    border: 1px solid rgba(0,0,0,0.06);
+}
+
+/* نظري / عملي */
+.schedule-capture .slot-type {
+    display: block;
+    width: fit-content;
+    margin: 7px auto 0;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.18);
+    color: #ffffff;
+}
+
+/* توقيع مدخل */
+.schedule-capture .print-footer {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid #e5eaf1;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #94a3b8;
+}
+
+
+/* رقم الفترة - معلومة ثانوية */
+.schedule-capture .elegant-print-table .period-number {
+    display: block;
+    font-size: 9px;
+    font-weight: 500;
+    opacity: 0.65;
+    margin-bottom: 5px;
+}
+
+/* وقت المحاضرة - المعلومة الأساسية */
+.schedule-capture .elegant-print-table .period-time {
+    display: block;
+    font-size: 16px;
+    font-weight: 900;
+    direction: ltr;
+    letter-spacing: -0.4px;
+    color: #ffffff;
+}
+
+/* تطبيق نفس المقاسات عند تصدير الصورة */
+.schedule-capture .period-number {
+    font-size: 10px;
+}
+
+.schedule-capture .period-time {
+    font-size: 16px;
+    font-weight: 900;
+}
+
+
+.schedule-capture { display: block; position: relative; max-width: none; line-height: 1.5; }
+.schedule-capture *, .schedule-capture *::before, .schedule-capture *::after { box-sizing: border-box; }
+.schedule-capture .print-logo-img { display: block; max-width: none; }
+.schedule-capture .slot-type { overflow-wrap: anywhere; max-width: 100%; }
