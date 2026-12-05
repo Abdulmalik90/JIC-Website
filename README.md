@@ -1,78 +1,111 @@
-# مدخل | Portal
+# Portal | مدخل
 
-**من الطلاب، للطلاب.**
+**By students, for students.**
 
-مدخل مبادرة طلابية مستقلة وغير ربحية، تهدف إلى تسهيل الوصول إلى الأدوات والمصادر الأكاديمية، وتخدم حالياً طلاب وطالبات كليات ومعاهد الهيئة الملكية بالجبيل. المبادرة ليست جهة رسمية ولا تمثل إدارة الكليات أو المعاهد.
+[![Website](https://img.shields.io/badge/Website-juportal.online-0956A0)](https://juportal.online/)
+[![Web App](https://img.shields.io/badge/Web_App-PWA-0956A0)](https://juportal.online/WebAppPage/)
+![Architecture](https://img.shields.io/badge/Architecture-Frontend--only-334155)
 
-الموقع: [juportal.online](https://juportal.online/) · [تطبيق مدخل](https://juportal.online/WebAppPage/index.html)
+Portal (مدخل) is an independent, non-profit student initiative created to make academic life easier. It brings academic tools, study plans, student resources and campus updates together in one accessible platform, with a primary focus on the colleges and institutes of the Royal Commission in Jubail.
 
-## الخدمات
+The project consists of a responsive website and a standalone Progressive Web App (PWA). Both are built with simplicity, accessibility and maintainability in mind.
 
-- أدوات أكاديمية: حساب المعدل والغياب وتحويل الدرجات وتصميم الجدول الدراسي وتصديره كصورة.
-- دليل التخصصات والخطط الدراسية: الدبلوم والبكالوريوس ومعهد الجبيل التقني، مع الساعات النظرية والعملية والمتطلبات السابقة.
-- موسوعة مدخل: مستندات رسمية وأدلة طلابية وأسئلة شائعة قابلة للبحث.
-- الأخبار والمواعيد الأكاديمية، مع جلب الأخبار من مصدر Google Sheets المنشور.
-- دليل كلية الجبيل الصناعية وحاسبة النسبة الموزونة للمتقدمين.
-- واجهة عربية متجاوبة، ثيم فاتح وداكن، وبحث واختصارات قابلة للتخصيص.
+## Features
 
-## التقنية
+| Website | Web application |
+| --- | --- |
+| GPA, attendance and grade calculators | Academic calculators |
+| Weekly timetable designer and PNG export | Timetable designer and export |
+| Diploma, bachelor's and technical institute study plans | Study plans and student resources |
+| Portal Encyclopedia: documents, guides and FAQs | Sahib (صاحب), a personal academic companion |
+| College guide and weighted admission score calculator | Student club profiles and updates |
+| News, academic events and customizable shortcuts | Academic updates, campus map and student activities |
 
-موقع ثابت مبني باستخدام HTML وCSS وJavaScript دون إطار عمل أو عملية بناء إلزامية. تحفظ بعض تفضيلات المستخدم والجداول محلياً في المتصفح (`localStorage`). التطبيق موجود في مسار مستقل ويستخدم تقنيات تطبيقات الويب التقدمية (PWA). قد تحتاج بعض الوظائف إلى اتصال بالإنترنت، مثل الأخبار والمستندات المستضافة خارج الموقع والخطوط الخارجية.
+Both experiences support Arabic RTL layouts and light and dark themes. The website attendance calculator supports a customizable absence threshold, defaulting to 20%, with one lecture counted as one instructional hour.
 
-## تنظيم المشروع
+## Technology
+
+- HTML5, CSS3 and vanilla JavaScript.
+- Static, frontend-only architecture with no required backend, database, account system or build step.
+- Browser local storage for supported preferences and academic data.
+- Web app manifests and service workers for PWA functionality.
+- Public Google Sheets data feeds for news and selected content.
+- External fonts, libraries and hosted resources where required.
+
+Some features require an internet connection. Locally stored data may be lost if browser or application storage is cleared.
+
+## Project structure
 
 ```text
-/
-├── index.html         # الواجهة الرئيسية
-├── style.css          # تنسيقات الرئيسية والواجهة المشتركة للموقع
-├── script.js          # تفاعلات الرئيسية والبحث والتنقل المشترك للصفحات الداخلية
-├── Tools/             # الحاسبات ومصمم الجداول
-├── Majors/            # دليل التخصصات وملفات الخطط
-├── Library/           # موسوعة مدخل وخريطة الموقع
-├── Updates/           # الأخبار والمقالات
-├── College/           # دليل الكلية وحاسبة الموزونة
-├── JICPage/           # مسار توافق لروابط دليل الكلية السابقة
-├── Data/              # المواعيد ومصدر الأخبار المشترك
-├── Document/          # المستندات المحلية
-├── Images/            # الهوية البصرية والأيقونات
-├── AdsEngine/         # ملفات إدارة الإعلانات الموجودة بالمشروع
-├── WebAppPage/        # التطبيق المستقل (لا يُعدّل ضمن تحديثات الموقع)
-├── 404.html           # صفحة الروابط غير الموجودة
-├── CNAME              # النطاق المخصص
-└── README.md          # توثيق المشروع
+.
+├── index.html       # Website entry point
+├── style.css        # Shared website styles
+├── script.js        # Shared website interactions
+├── Tools/           # Calculators and timetable designer
+├── Majors/          # Academic programs and study-plan data
+├── Library/         # Encyclopedia and site map
+├── Updates/         # News and articles
+├── College/         # College guide and admission calculator
+├── JICPage/         # Legacy college-guide route
+├── Data/            # Academic events and shared news source
+├── Document/        # Local documents
+├── Images/          # Branding and icons
+├── AdsEngine/       # Advertisement integration
+├── WebAppPage/      # Standalone web application
+├── 404.html         # Custom error page
+└── README.md
 ```
 
-توجد أيضاً ملفات تهيئة النطاق والفهرسة وملفات PWA في الجذر. أبقِ المسارات الحالية عند التحديث لضمان عمل الروابط المنشورة مسبقاً.
+Root-level configuration also includes the custom domain, sitemap, robots directives and PWA configuration. The web application maintains its own assets, scripts and service worker within `WebAppPage/`.
 
-## التشغيل محلياً
+## Getting started
 
-1. حمّل المستودع أو فك ضغط المشروع.
-2. افتح الطرفية من مجلد المشروع (حيث يوجد `index.html`).
-3. شغّل خادماً محلياً باستخدام Python 3:
+1. Clone or download this repository and open its root directory.
+2. Start a local HTTP server (Python 3 example):
 
    ```bash
    python -m http.server 8000
    ```
 
-4. افتح `http://localhost:8000/` في المتصفح. يمكن استخدام إضافة Live Server بدلاً من ذلك.
+3. Open the website at `http://localhost:8000/` or the web app at `http://localhost:8000/WebAppPage/`.
 
-يفضّل عدم فتح الصفحات عبر `file://` لأن بعض المتصفحات تقيّد جلب البيانات الخارجية أو التخزين المحلي في هذا الوضع.
+Alternatively, use an editor extension such as Live Server. Avoid opening pages directly via `file://`, as browser security restrictions may interfere with external data feeds and PWA features.
 
-## الصيانة والتطوير
+## Deployment and maintenance
 
-- عدّل البيانات الأكاديمية في `Majors/` وبيانات الأحداث في `Data/events.js` بعد مراجعتها مع المصادر المناسبة.
-- يستخدم الموقع مصدر الأخبار المشترك في `Data/news-data.js`؛ لا تنشر مفاتيح خاصة أو بيانات اعتماد أو جداول غير مخصصة للعرض العام.
-- الساعات الإجبارية تُحسب من الفصول المرقمة؛ تُعرض الساعات الاختيارية المطلوبة بشكل منفصل عن قائمة المواد المتاحة.
-- استخدم التنسيقات المشتركة قبل إنشاء ملفات جديدة، وحافظ على دعم RTL والثيمين والشاشات الصغيرة.
-- اختبر الأدوات، التنقل، الروابط القديمة، الثيم، وتصدير الجداول قبل نشر أي تحديث. تحقّق من الأخبار باستخدام المصدر الحي.
-- تعامل مع `WebAppPage/` كجزء مستقل، ولا تغيّر ملفاته في تحديثات الموقع إلا إذا كان ذلك مطلوباً بشكل صريح.
+The project can be hosted on GitHub Pages or another static hosting service. Serve the repository root, use HTTPS for production PWA functionality, and preserve existing public routes. The `CNAME` file is intended for the official domain; forks should configure their own domain instead.
 
-## النشر
+When contributing, preserve RTL support, both themes, responsive layouts and existing user data. Prefer reusable code over unnecessary files, verify academic data against reliable sources, and test calculators, timetable export, navigation and live news feeds before release. Keep website and web-app changes separate unless a shared change is intentional.
 
-يمكن نشر الموقع على GitHub Pages من جذر المستودع. احتفظ بملف `CNAME` عند استخدام النطاق الحالي. قبل جعل المستودع عاماً، راجع حقوق نشر الأصول والمستندات والبيانات، وأزل أي ملفات شخصية أو بيانات اعتماد غير مخصصة للنشر. لا تتضمن هذه الوثيقة مفاتيح أو بيانات تسجيل دخول.
+## Contributing
 
-## تنبيه
+Constructive contributions, bug reports and accessibility improvements are welcome through GitHub Issues and Pull Requests. Please describe the affected page, expected behavior, and steps to reproduce any issue. Never submit credentials, private student records or other sensitive information.
 
-الأدوات والبيانات للاستفادة الاسترشادية، وقد تتغير اللوائح والخطط ومتطلبات القبول. يرجع الطالب إلى الجهات الرسمية للتأكد من المعلومات قبل اتخاذ قرارات أكاديمية.
+## Maintainers and credits
 
-© Portal — مدخل. لا يفترض هذا التوثيق ترخيصاً مفتوح المصدر أو حق إعادة استخدام المواد التابعة لجهات أخرى.
+Portal is developed and maintained by:
+
+| Maintainer | Contact |
+| --- | --- |
+| **Raed AlZahrani** (رائد الزهراني) | [Rudyzhrani@gmail.com](mailto:Rudyzhrani@gmail.com) |
+| **Abdulmalik Al-Khalifa** (عبدالملك الخليفة) | [bdalmlk832@gmail.com](mailto:bdalmlk832@gmail.com) |
+
+We also acknowledge the students and community members who contribute feedback, resources and ideas to the initiative.
+
+## Copyright and licensing
+
+**Copyright © 2025–2026 Raed AlZahrani and Abdulmalik Al-Khalifa.**
+
+This copyright notice covers the original Portal website and web application code and original creative work to the extent owned by the named rights holders.
+
+Portal is intended to be developed openly. A public repository alone does not grant an open-source license. Reuse, modification and redistribution of the original code are subject to the license formally adopted by the rights holders in a separate `LICENSE` file. Until such a license is published, no additional permissions are granted by this README.
+
+Portal's name, logos and visual identity are not automatically licensed for reuse with its source code. Third-party libraries, fonts, institutional logos, documents and other materials remain subject to their respective licenses and rights holders. Do not imply official affiliation with Portal or any educational institution when distributing modified versions.
+
+## Disclaimer
+
+Portal is an independent student initiative, not an official service of the Royal Commission or its educational institutions. Academic calculations and published information are provided for guidance only. Students should consult official institutional sources for current policies, admission requirements and academic decisions.
+
+---
+
+**Portal | مدخل** — By students, for students.
