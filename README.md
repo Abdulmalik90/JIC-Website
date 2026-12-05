@@ -1,6 +1,15 @@
-# Portal | مدخل
+<div align="center">
+  <a href="https://juportal.online/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./Images/iconic%20logo%20white%20full%404x.png">
+      <source media="(prefers-color-scheme: light)" srcset="./Images/logo.png">
+      <img src="./Images/logo.png" alt="Portal | مدخل" width="260">
+    </picture>
+  </a>
+</div>
 
-**By students, for students.**
+<h1 align="center">Portal | مدخل</h1>
+<p align="center"><strong>By students, for students.</strong></p>
 
 [![Website](https://img.shields.io/badge/Website-juportal.online-0956A0)](https://juportal.online/)
 [![Web App](https://img.shields.io/badge/Web_App-PWA-0956A0)](https://juportal.online/WebAppPage/)
