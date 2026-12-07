@@ -3,6 +3,7 @@
 
 const STORAGE_KEY = 'madkhal_campus_iq_v1';
 const EXPORT_IMAGE_PATH = '../Images/Logo22.png';
+const EXPORT_TEMPLATE_PATH = './share-card-template.webp';
 
 const WEEKS = Object.freeze([
   { week: 11, date: '2026-11-01' },
@@ -17,7 +18,8 @@ const START_DATE = '2026-11-01';
 const AUTUMN_BREAK_START = '2026-11-20';
 const AUTUMN_BREAK_END = '2026-11-28';
 const CHALLENGE_LAST_DAY = '2026-12-12';
-const EXPORT_UNLOCK_DATE = '2026-12-13';
+const RECOVERY_QUESTION = 'w15q3';
+const RECOVERY_START = '2026-12-07';
 const POINTS_BY_QUESTION = Object.freeze({ 1: 60, 2: 120, 3: 175 });
 const TOTAL_POSSIBLE_POINTS = WEEKS.length * 300;
 
@@ -45,7 +47,7 @@ const QUESTION_BANK = [
   { week: 15, questions: [
     { id: 'w15q1', tag: 'مدخل', question: 'اسم المصمم والمسؤول عن مبادرة مدخل الطلابية؟👀', hint: 'الاسم الاول والاخير', answer: 'رائد الزهراني' },
     { id: 'w15q2', tag: 'الدراسة', question: 'وش يسمون الطلاب الفصل الدراسي بالعادة؟', hint: 'مايبيلها هنتات', answer: 'سمستر' },
-    { id: 'w15q3', tag: 'اندية طلابية', question: 'اكثر نادي نشيط في منصة مدخل؟', hint: 'نادي الـ؟', answer: 'فصل' }
+    { id: 'w15q3', tag: 'اندية طلابية', question: 'اكثر نادي نشيط في منصة مدخل؟', hint: 'اكتب : نادي الاستدامة', answer: 'نادي الاستدامة' }
   ]}
 ];
 
@@ -66,6 +68,7 @@ const allQuestions = QUESTION_BANK.flatMap(weekObj => weekObj.questions.map((q, 
 const questionById = new Map(allQuestions.map(q => [q.id, q]));
 
 let profile = loadProfile();
+initializeRecovery();
 let selectedQuestion = null;
 let answerLocked = false;
 
@@ -74,10 +77,11 @@ function loadProfile() {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     return {
       name: typeof raw.name === 'string' ? raw.name : '',
-      results: raw.results && typeof raw.results === 'object' ? raw.results : {}
+      results: raw.results && typeof raw.results === 'object' ? raw.results : {},
+      recovery: raw.recovery || null
     };
   } catch {
-    return { name: '', results: {} };
+    return { name: '', results: {}, recovery: null };
   }
 }
 
@@ -127,7 +131,24 @@ function challengeEnded() {
 }
 
 function exportUnlocked() {
-  return localToday() >= EXPORT_UNLOCK_DATE;
+  return allQuestions.every(q => status(q) !== 'open');
+}
+
+function initializeRecovery() {
+  if (profile.recovery || localToday() < RECOVERY_START) return;
+  const result = profile.results[RECOVERY_QUESTION];
+  const eligible = !!result && !result.correct && Number(result.attempts) >= 3
+    && (!result.lastAttemptDate || result.lastAttemptDate === '2026-12-06');
+  profile.recovery = { eligible, used: false };
+  saveProfile();
+}
+
+function hasRecovery(id) {
+  return id === RECOVERY_QUESTION && !!profile.recovery?.eligible && !profile.recovery.used;
+}
+
+function attemptLimit(id) {
+  return id === RECOVERY_QUESTION && profile.recovery?.eligible ? 4 : 3;
 }
 
 function currentWeek() {
@@ -143,13 +164,13 @@ function getResult(id) {
 function attempts(id) {
   const result = getResult(id);
   if (!result) return 0;
-  return Math.max(0, Math.min(3, Number(result.attempts) || 0));
+  return Math.max(0, Math.min(attemptLimit(id), Number(result.attempts) || 0));
 }
 
 function status(question) {
   const result = getResult(question.id);
   if (result?.correct) return 'solved';
-  if (attempts(question.id) >= 3) return 'failed';
+  if (attempts(question.id) >= attemptLimit(question.id)) return 'failed';
   return 'open';
 }
 
@@ -171,13 +192,23 @@ function percentage() {
 
 function rank() {
   const pct = percentage();
-  if (pct >= 99) return 'عميد الكلية';
-  if (pct >= 70) return 'خريج';
-  if (pct >= 50) return 'مغبر بالكلية';
-  if (pct >= 40) return 'فرشمان';
-  if (pct >= 30) return 'جونيور';
-  if (pct >= 20) return 'رئيس التحضيري';
+  if (pct >= 80) return 'شايب الكلية';
+  if (pct >= 60) return 'نقال علوم';
+  if (pct >= 40) return 'مغبر';
+  if (pct >= 20) return 'فرشمان';
   return 'تحضيري';
+}
+
+function rankDescription() {
+  const current = rank();
+  const descriptions = {
+    'تحضيري': '😴 يا انك صدق تحضيري او انك راقد ومضيع ههه',
+    'فرشمان': '💀 اذا انت خريج ف وضعك كارثي',
+    'مغبر': '🫠 غالباً انت شخص خلص كل مواده بالونقات',
+    'نقال علوم': '🫣 الله يستر منك لو انك تحضيري',
+    'شايب الكلية': '🧓 بشر تخرجت ولا باقي تحفّر؟'
+  };
+  return descriptions[current] || '';
 }
 
 function formatPercent(value) {
@@ -201,10 +232,10 @@ function updateExportButton() {
   const open = exportUnlocked();
   button.disabled = !open;
   button.setAttribute('aria-disabled', String(!open));
-  button.textContent = open ? 'حفظ صورة التهنئة' : '🔒 متاح بعد نهاية الأسبوع 15';
+  button.textContent = open ? 'حفظ صورة التهنئة' : '🔒 متاح بعد إنهاء جميع الأسئلة';
   note.textContent = open
     ? 'جاهزة للحفظ على جهازك ومشاركتها.'
-    : 'يتفعّل التصدير ابتداءً من ١٣ ديسمبر ٢٠٢٦ بعد انتهاء الأسبوع الخامس عشر.';
+    : `أكملت ${allQuestions.filter(q => status(q) !== 'open').length} من ${allQuestions.length} سؤالاً. يتفعّل الحفظ بعد إنهائها جميعاً.`;
 }
 
 function screen(name) {
@@ -257,7 +288,7 @@ function renderHub() {
   if (!hasStarted()) {
     nextText.textContent = `بداية التحدي يوم ${START_DATE}، وتُفتح 3 ألغاز جديدة كل أسبوع.`;
   } else if (challengeEnded()) {
-    nextText.textContent = 'انتهى وقت الإجابات. الآن تقدر تستعرض نتائجك وتحفظ بطاقة التهنئة بعد فتح التصدير.';
+    nextText.textContent = 'انتهى وقت الإجابات. تقدر تستعرض نتائجك وتحفظ بطاقة التهنئة إذا أنهيت جميع الأسئلة.';
   } else if (isAutumnBreak()) {
     nextText.textContent = 'نحن في اجازة الخريف. لا توجد ألغاز جديدة خلال الإجازة، لكن تقدر ترجع للأسابيع السابقة.';
   } else {
@@ -337,7 +368,8 @@ function createWeekCard(weekObj) {
     else if (questionStatus === 'solved') small.textContent = `✓ ${reward(question)} نقطة`;
     else if (questionStatus === 'failed') small.textContent = '✕ انتهت المحاولات';
     else if (challengeEnded()) small.textContent = 'انتهى الوقت';
-    else small.textContent = `${3 - attempts(question.id)} محاولات`;
+    else if (hasRecovery(question.id)) small.textContent = '🎁 محاولة تعويضية';
+    else small.textContent = `${attemptLimit(question.id) - attempts(question.id)} محاولات`;
 
     button.append(main, small);
     button.addEventListener('click', () => openQuestion(question.id));
@@ -378,7 +410,7 @@ function showQuestion() {
   $('mgQuestionHint').textContent = selectedQuestion.hint ? `تلميح: ${selectedQuestion.hint}` : '';
   $('mgQuestionPoints').textContent = `${reward(selectedQuestion)} نقطة`;
   $('mgFeedback').textContent = '';
-  $('mgAttempts').textContent = `المحاولات المتبقية: ${3 - attempts(selectedQuestion.id)} من 3`;
+  $('mgAttempts').textContent = hasRecovery(selectedQuestion.id) ? '🎁 محاولة تعويضية واحدة' : `المحاولات المتبقية: ${attemptLimit(selectedQuestion.id) - attempts(selectedQuestion.id)} من ${attemptLimit(selectedQuestion.id)}`;
   const input = $('mgAnswerInput');
   input.value = '';
   input.disabled = challengeEnded();
@@ -409,10 +441,15 @@ function submitAnswer() {
     return;
   }
 
+  const limit = attemptLimit(selectedQuestion.id);
+  const previous = attempts(selectedQuestion.id);
+  if (previous >= limit || getResult(selectedQuestion.id)?.correct) return;
+  if (hasRecovery(selectedQuestion.id)) profile.recovery.used = true;
   if (normalize(typed) === normalize(selectedQuestion.answer)) {
     answerLocked = true;
     profile.results[selectedQuestion.id] = {
-      attempts: attempts(selectedQuestion.id) + 1,
+      attempts: previous + 1,
+      lastAttemptDate: localToday(),
       correct: true,
       points: reward(selectedQuestion)
     };
@@ -422,14 +459,14 @@ function submitAnswer() {
     return;
   }
 
-  const used = attempts(selectedQuestion.id) + 1;
-  profile.results[selectedQuestion.id] = { attempts: used, correct: false, points: 0 };
+  const used = previous + 1;
+  profile.results[selectedQuestion.id] = { attempts: used, correct: false, points: 0, lastAttemptDate: localToday() };
   saveProfile();
   shakeInput();
   input.value = '';
-  $('mgAttempts').textContent = `المحاولات المتبقية: ${3 - used} من 3`;
+  $('mgAttempts').textContent = `المحاولات المتبقية: ${limit - used} من ${limit}`;
 
-  if (used >= 3) {
+  if (used >= limit) {
     answerLocked = true;
     input.disabled = true;
     $('mgFeedback').textContent = 'خلصت المحاولات.';
@@ -437,7 +474,7 @@ function submitAnswer() {
       if (selectedQuestion) renderReveal(false, 0, false);
     }, 500);
   } else {
-    $('mgFeedback').textContent = `مو صحيحة! باقي لك ${3 - used} ${3 - used === 1 ? 'محاولة' : 'محاولات'}.`;
+    $('mgFeedback').textContent = `مو صحيحة! باقي لك ${limit - used} ${limit - used === 1 ? 'محاولة' : 'محاولات'}.`;
     input.focus();
   }
 }
@@ -509,94 +546,61 @@ async function exportCard() {
   try {
     await document.fonts.ready;
 
+    const template = await loadImage(EXPORT_TEMPLATE_PATH);
+    if (!template) throw new Error('template_missing');
+
     const canvas = document.createElement('canvas');
-    canvas.width = 1080;
-    canvas.height = 1350;
+    canvas.width = template.width || 1080;
+    canvas.height = template.height || 1378;
     const ctx = canvas.getContext('2d');
+    ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
 
-    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-    gradient.addColorStop(0, '#fafdff');
-    gradient.addColorStop(1, '#eef8ff');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    drawSoftShape(ctx, 150, 170, 170, '#9ddcff');
-    drawSoftShape(ctx, 950, 210, 120, '#d0ecff');
-    drawSoftShape(ctx, 900, 1170, 190, '#bfe5ff');
-    drawSoftShape(ctx, 140, 1120, 110, '#e4f5ff');
-
-    drawEmoji(ctx, '🎓', 920, 110, 84, 0.12, 0.2);
-    drawEmoji(ctx, '📚', 150, 1020, 92, 0.10, -0.2);
-    drawEmoji(ctx, '🧩', 940, 1210, 86, 0.08, 0.15);
-    drawEmoji(ctx, '✨', 200, 260, 70, 0.08, -0.1);
-
-    roundedRect(ctx, 95, 100, 890, 1140, 42);
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.shadowColor = 'rgba(14, 80, 130, 0.12)';
-    ctx.shadowBlur = 35;
-    ctx.shadowOffsetY = 10;
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-
-    const logo = await loadImage(EXPORT_IMAGE_PATH);
-    if (logo) {
-      const maxLogoWidth = 210;
-      const scale = Math.min(maxLogoWidth / logo.width, 90 / logo.height);
-      const w = logo.width * scale;
-      const h = logo.height * scale;
-      ctx.drawImage(logo, (canvas.width - w) / 2, 150, w, h);
-    }
+    const playerName = (profile.name || 'لاعب مدخل').trim();
+    const currentRank = rank();
+    const currentDescription = rankDescription();
+    const pointsText = `${totalPoints().toLocaleString('en-US')} نقطة`;
 
     ctx.direction = 'rtl';
+    ctx.textBaseline = 'alphabetic';
+
+    function fitFont(textValue, maxWidth, initial, weight = '700') {
+      let size = initial;
+      while (size > 26) {
+        ctx.font = `${weight} ${size}px Tajawal, sans-serif`;
+        if (ctx.measureText(textValue).width <= maxWidth) return size;
+        size -= 2;
+      }
+      return size;
+    }
+
+    // player name
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#0f3153';
-
-    ctx.font = '700 34px Tajawal, sans-serif';
-    ctx.fillText('بطاقة تهنئة', 540, 290);
-
-    ctx.font = '900 66px Tajawal, sans-serif';
-    ctx.fillStyle = '#087bc4';
-    ctx.fillText('قد إيش تعرف الكلية؟', 540, 390);
-
-    ctx.font = '700 28px Tajawal, sans-serif';
-    ctx.fillStyle = '#5d7791';
-    ctx.fillText('مبروك وصولك لنهاية تحدي مدخل', 540, 450);
-
-    roundedRect(ctx, 180, 515, 720, 470, 36);
-    ctx.fillStyle = '#f7fbff';
-    ctx.strokeStyle = '#d8ebf8';
-    ctx.lineWidth = 3;
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#7a92a8';
-    ctx.font = '700 28px Tajawal, sans-serif';
-    ctx.fillText(profile.name || 'لاعب مدخل', 540, 610);
-
-    ctx.fillStyle = '#133a60';
-    ctx.font = '900 92px Tajawal, sans-serif';
-    ctx.fillText(rank(), 540, 760);
-
-    ctx.fillStyle = '#087bc4';
-    ctx.font = '900 42px Tajawal, sans-serif';
-    ctx.fillText(`${totalPoints().toLocaleString('en-US')} نقطة`, 540, 840);
-
-    ctx.fillStyle = '#7d94aa';
-    ctx.font = '700 24px Tajawal, sans-serif';
-    ctx.fillText(`نسبة الإنجاز ${formatPercent(percentage())}`, 540, 895);
-
-    roundedRect(ctx, 240, 1030, 600, 96, 24);
-    ctx.fillStyle = '#0d74bb';
-    ctx.fill();
-
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 30px Tajawal, sans-serif';
-    ctx.fillText('منصة مدخل', 540, 1088);
+    ctx.font = `700 ${fitFont(playerName, 240, 34)}px Tajawal, sans-serif`;
+    ctx.fillText(playerName, 190, 506);
 
-    ctx.fillStyle = '#68829b';
-    ctx.font = '700 22px Tajawal, sans-serif';
-    ctx.fillText('الفصل الأول 481', 540, 1178);
-    ctx.fillText('juportal.online', 540, 1218);
+    // rank title inside white card
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(32, 25, 120, 0.18)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = '#2e3192';
+    ctx.font = `900 ${fitFont(currentRank, 620, 90)}px Tajawal, sans-serif`;
+    ctx.fillText(currentRank, 540, 712);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+
+    // description under rank
+    ctx.fillStyle = '#35359d';
+    ctx.font = `600 ${fitFont(currentDescription, 620, 22)}px Tajawal, sans-serif`;
+    ctx.fillText(currentDescription, 540, 782);
+
+    // points bottom-left inside the white card
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#35359d';
+    ctx.font = `700 ${fitFont(pointsText, 180, 23)}px Tajawal, sans-serif`;
+    ctx.fillText(pointsText, 162, 855);
 
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('no_blob');
@@ -604,7 +608,7 @@ async function exportCard() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `تهنئة-مدخل-${(profile.name || 'player').replace(/[\\/:*?"<>|]/g, '-')}.png`;
+    a.download = `تهنئة-مدخل-${playerName.replace(/[\/:*?"<>|]/g, '-')}.png`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -613,7 +617,7 @@ async function exportCard() {
     alert('صار خطأ أثناء تجهيز صورة التهنئة.');
   } finally {
     button.disabled = !exportUnlocked();
-    button.textContent = exportUnlocked() ? originalText : '🔒 متاح بعد نهاية الأسبوع 15';
+    button.textContent = exportUnlocked() ? originalText : '🔒 متاح بعد إنهاء جميع الأسئلة';
   }
 }
 
