@@ -1,185 +1,160 @@
-// =========================================
-// news-script.js
-// جلب الأخبار من Google Sheets (CSV) وتطبيقها على التصميم القديم
-// =========================================
+/* Portal PWA — Editorial feed. Uses the same PortalNews data layer as the website. */
+document.addEventListener('DOMContentLoaded', () => {
+  'use strict';
+  const newsGrid = document.getElementById('newsGrid');
+  const searchInput = document.getElementById('general-search');
+  const filters = document.getElementById('tagFilters');
+  let allArticles = [];
+  let activeTag = 'all';
 
-document.addEventListener("DOMContentLoaded", () => {
-    const newsGrid = document.getElementById('newsGrid');
-    const searchInput = document.getElementById('general-search'); // تم التعديل ليتطابق مع الـ ID في news.html
-    let allArticles = [];
+  const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const formatDate = value => {
+    const date = new Date(value);
+    return value && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('ar-SA-u-ca-gregory', { year:'numeric', month:'short', day:'numeric' }) : String(value || '');
+  };
+  const summary = value => (window.PortalArticleFormatter?.plainText(value) || '').slice(0, 115);
+  const readingLabel = value => { const n = window.PortalArticleFormatter?.readingMinutes(value) || 1; return n === 1 ? 'دقيقة قراءة' : n === 2 ? 'دقيقتان قراءة' : n >= 3 && n <= 10 ? `${n} دقائق قراءة` : `${n} دقيقة قراءة`; };
+  const articleUrl = article => `article.html?id=${encodeURIComponent(article.id)}&idx=${encodeURIComponent(article.index)}`;
 
-    // رابط CSV حق قوقل شيت (نفسه اللي تستخدمه)
-    const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSuoxkfsi2A0UA8P5C95MDgzfhsKWhGPscPmGmNsj7JGZESTOCSSik8yN8CfoUdnCT8exkcIAp7uZJt/pub?gid=695451602&single=true&output=csv';
+  function renderFilters() {
+    if (!filters) return;
+    const tags = window.PortalNews.categories(allArticles);
+    const options = ['all', ...tags];
+    if (!options.includes(activeTag)) activeTag = 'all';
+    filters.replaceChildren();
+    options.forEach(tag => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'app-blog-filter';
+      button.dataset.tag = tag;
+      button.textContent = tag === 'all' ? 'الكل' : tag;
+      button.setAttribute('aria-pressed', String(activeTag === tag));
+      filters.append(button);
+    });
+  }
 
-    // 1. دالة معالجة وتحليل نص الـ CSV
-    function parseCSV(text) {
-        const rows = [];
-        const re = /("(?:[^"]|"")*"|[^,\r\n]*)(,|\r?\n|$)/g;
-        let row = [];
-        let match;
-        while ((match = re.exec(text)) !== null) {
-            let val = match[1];
-            if (val.startsWith('"') && val.endsWith('"')) {
-                val = val.slice(1, -1).replace(/""/g, '"');
-            }
-            row.push(val.trim());
-            if (match[2] !== ',') {
-                rows.push(row);
-                row = [];
-                if (match[2] === '') break;
-            }
-        }
-        if (!rows.length) return [];
-        const headers = rows[0].map(h => h.toLowerCase().trim());
-        return rows.slice(1).filter(r => r.some(c => c.trim())).map(r => {
-            const obj = {};
-            headers.forEach((h, i) => { obj[h] = (r[i] || '').trim(); });
-            return obj;
-        });
+  function renderNews() {
+    if (!newsGrid) return;
+    const query = (searchInput?.value || '').trim().toLocaleLowerCase('ar');
+    const filtered = allArticles.filter(article => {
+      const matchesTag = activeTag === 'all' || String(article.tag || '').trim() === activeTag;
+      const haystack = `${article.title} ${article.body} ${article.author} ${article.tag}`.toLocaleLowerCase('ar');
+      return matchesTag && haystack.includes(query);
+    });
+    newsGrid.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement('p');
+      empty.className = 'blog-empty-state';
+      empty.textContent = allArticles.length ? 'ما لقينا مقالات تطابق بحثك.' : 'ما فيه مقالات منشورة حالياً.';
+      newsGrid.append(empty);
+      return;
     }
 
-    // 2. دالة جلب البيانات من قوقل شيت
-    async function fetchNews() {
-        try {
-            const res = await fetch(CSV_URL, { cache: 'no-cache' });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const text = await res.text();
-            const rows = parseCSV(text);
+    filtered.forEach(article => {
+      const card = document.createElement('a');
+      card.className = 'blog-card';
+      card.href = articleUrl(article);
 
-            // تحويل صفوف الـ CSV إلى مصفوفة بيانات تناسب الكود القديم
-            allArticles = rows
-                .filter(r => r.title || r['العنوان'])
-                .map((r, i) => ({
-                    id: r.id || r['id'] || String(i),
-                    title: r.title || r['العنوان'] || '',
-                    author: r.author || r['الكاتب'] || 'مَدخل',
-                    date: r.date || r['التاريخ'] || '',
-                    category: r.tag || r['التاق'] || r['الوسم'] || 'خبر', // نستخدم category ليتطابق مع تصميمك القديم
-                    content: r.body || r['الخبر'] || r['المحتوى'] || '', // تم تغيير اسم المتغير إلى content
-                    image: r.cover || r['الصورة'] || '', // تم تغيير اسم المتغير إلى image
-                })).reverse(); // الأحدث أولاً
+      const imageWrap = document.createElement('div');
+      imageWrap.className = 'blog-img-wrapper';
+      const badge = document.createElement('span');
+      badge.className = 'blog-category-badge';
+      badge.textContent = article.tag || 'مقالات';
+      imageWrap.append(badge);
+      const imageUrl = window.PortalArticleFormatter?.safeUrl(article.cover) || '';
+      if (imageUrl) {
+        const image = document.createElement('img');
+        image.src = imageUrl;
+        image.alt = article.title || 'غلاف المقالة';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.addEventListener('error', () => image.remove(), { once:true });
+        imageWrap.append(image);
+      } else {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'blog-cover-placeholder';
+        placeholder.textContent = 'مدونة مدخل';
+        imageWrap.append(placeholder);
+      }
 
-            // بعد ما نجيب الداتا، نطبعها
-            renderNews(allArticles);
+      const content = document.createElement('div');
+      content.className = 'blog-content';
+      const date = document.createElement('div');
+      date.className = 'blog-date';
+      date.textContent = `${formatDate(article.date)} · ${readingLabel(article.body)}`;
+      const title = document.createElement('h3');
+      title.className = 'blog-title';
+      title.textContent = article.title || 'بدون عنوان';
+      const excerpt = document.createElement('p');
+      excerpt.className = 'blog-excerpt';
+      excerpt.textContent = summary(article.body);
+      const author = document.createElement('small');
+      author.className = 'blog-author';
+      author.textContent = article.author || 'مدخل';
+      content.append(date, title, excerpt, author);
+      card.append(imageWrap, content);
+      newsGrid.append(card);
+    });
+  }
 
-        } catch (err) {
-            console.error('News fetch error:', err);
-            if (newsGrid) {
-                newsGrid.innerHTML = '<p style="color:red; text-align:center;">خطأ في تحميل البيانات من الخادم</p>';
-            }
-        }
+  async function loadNews() {
+    if (!newsGrid) return;
+    newsGrid.innerHTML = '<div class="loading-spinner">جاري تحميل المدونة…</div>';
+    try {
+      if (!window.PortalNews?.fetch) throw new Error('PortalNews data layer is unavailable');
+      const data = await window.PortalNews.fetch();
+      if (!Array.isArray(data)) throw new Error('Unable to load published feed');
+      allArticles = data;
+      renderFilters();
+      renderNews();
+      if (window.PortalNews.isCached()) {
+        const note = document.createElement('p');
+        note.className = 'blog-cache-note';
+        note.textContent = 'تعذّر الاتصال · تعرض آخر نسخة محفوظة.';
+        newsGrid.prepend(note);
+      }
+    } catch (error) {
+      console.error('PWA blog feed failed:', error);
+      newsGrid.innerHTML = '<p class="blog-empty-state">تعذّر تحميل المدونة. تحقق من الاتصال وحاول مرة ثانية.</p>';
     }
+  }
 
-    // 3. دالة طباعة الأخبار على الشاشة (باستخدام نفس كلاسات التصميم القديم)
-    function renderNews(articles) {
-        if (!newsGrid) return;
-        newsGrid.innerHTML = ''; 
-
-        if (articles.length === 0) {
-            newsGrid.innerHTML = '<p style="text-align:center; width:100%; color:#999;">لا توجد أخبار</p>';
-            return;
-        }
-
-        articles.forEach(article => {
-            // تنسيق التاريخ
-            const dateObj = new Date(article.date);
-            let dateString = article.date; // نعرض النص الأصلي في حال فشل التحويل
-            if (!isNaN(dateObj)) {
-               dateString = dateObj.toLocaleDateString('ar-SA');
-            }
-
-            // تنظيف النص للعرض المختصر
-            const tempDiv = document.createElement("div");
-            tempDiv.innerHTML = article.content;
-            const plainText = tempDiv.textContent || tempDiv.innerText || "";
-            const excerpt = plainText.substring(0, 80) + "...";
-
-            // إنشاء الكرت بنفس كلاساتك القديمة (blog-card)
-            const card = document.createElement('a');
-            card.className = 'blog-card';
-            
-            // نمرر الـ ID في الرابط عشان صفحة المقال تقدر تقراه
-            card.href = `article.html?id=${encodeURIComponent(article.id)}`;
-
-            // صورة احتياطية في حال مافيه رابط صورة
-            const imgSrc = (article.image && article.image.startsWith('http')) 
-                           ? article.image 
-                           : 'https://via.placeholder.com/400x200/1a60bb/ffffff?text=خبر+جديد';
-
-            card.innerHTML = `
-                <div class="blog-img-wrapper">
-                    <span class="blog-category-badge">${article.category}</span>
-                    <img src="${imgSrc}" alt="${article.title}" loading="lazy" onerror="this.src='https://via.placeholder.com/400x200/1a60bb/ffffff?text=خطأ+بالصورة'">
-                </div>
-                <div class="blog-content">
-                    <div class="blog-date">📅 ${dateString}</div>
-                    <h3 class="blog-title">${article.title}</h3>
-                    <p class="blog-excerpt">${excerpt}</p>
-                </div>
-            `;
-            newsGrid.appendChild(card);
-        });
-    }
-
-    // 4. تشغيل جلب البيانات أول ما تفتح الصفحة
-    if (newsGrid) {
-       fetchNews();
-    }
-
-    // 5. تفعيل البحث (إن وجد)
-    if(searchInput){
-        searchInput.addEventListener('input', (e) => {
-            const term = e.target.value.toLowerCase();
-            const filtered = allArticles.filter(a => 
-                a.title.toLowerCase().includes(term) || 
-                a.content.toLowerCase().includes(term)
-            );
-            renderNews(filtered);
-        });
-    }
+  searchInput?.addEventListener('input', () => {
+    const offersGrid = document.getElementById('offersGrid');
+    if (offersGrid && offersGrid.style.display !== 'none') {
+      const term = searchInput.value.trim().toLocaleLowerCase('ar');
+      [...offersGrid.children].forEach(card => { card.style.display = !term || card.textContent.toLocaleLowerCase('ar').includes(term) ? '' : 'none'; });
+    } else renderNews();
+  });
+  filters?.addEventListener('click', event => {
+    const button = event.target.closest('[data-tag]');
+    if (!button) return;
+    activeTag = button.dataset.tag;
+    renderFilters();
+    renderNews();
+  });
+  loadNews();
 });
 
-// دالة التبديل بين الأقسام (الأخبار والعروض) - باقية زي ما هي
+// Keep the existing offers tab and search behavior.
 function switchSection(sectionId, btnElement) {
-    document.querySelectorAll('.switch-btn').forEach(btn => {
-        btn.classList.remove('active');
-    });
-    btnElement.classList.add('active');
-    document.getElementById('newsGrid').style.display = 'none';
-    document.getElementById('offersGrid').style.display = 'none';
-    const targetSection = document.getElementById(sectionId + 'Grid');
-    targetSection.style.display = 'grid'; 
-    targetSection.classList.remove('fade-in');
-    void targetSection.offsetWidth; 
-    targetSection.classList.add('fade-in');
+  document.querySelectorAll('.switch-btn').forEach(btn => btn.classList.remove('active'));
+  btnElement.classList.add('active');
+  const newsGrid = document.getElementById('newsGrid');
+  const offersGrid = document.getElementById('offersGrid');
+  if (newsGrid) newsGrid.style.display = sectionId === 'news' ? 'grid' : 'none';
+  if (offersGrid) offersGrid.style.display = sectionId === 'offers' ? 'grid' : 'none';
+  const target = document.getElementById(sectionId + 'Grid');
+  const tagFilters = document.getElementById('tagFilters');
+  if (tagFilters) tagFilters.hidden = sectionId !== 'news';
+  const search = document.querySelector('.modern-search-container');
+  if (search) search.hidden = sectionId !== 'news';
+  target?.classList.remove('fade-in');
+  if (target) { void target.offsetWidth; target.classList.add('fade-in'); }
 }
 
-// دالة تصفية المحتوى (باقية زي ما هي للحفاظ على عملك)
 function filterContent() {
-    const input = document.getElementById('general-search');
-    if(!input) return;
-    const filter = input.value.trim().toUpperCase(); 
-    const newsGrid = document.getElementById('newsGrid');
-    const offersGrid = document.getElementById('offersGrid');
-    
-    let activeGrid;
-    if (newsGrid && newsGrid.style.display !== 'none') {
-        activeGrid = newsGrid;
-    } else {
-        activeGrid = offersGrid;
-    }
-    if (!activeGrid) return; 
-    const cards = activeGrid.children;
-    for (let i = 0; i < cards.length; i++) {
-        const card = cards[i];
-        if (card.classList.contains('loading-spinner') || card.id === 'offers-loader') {
-            continue;
-        }
-        const cardText = card.textContent || card.innerText;
-        if (cardText.toUpperCase().indexOf(filter) > -1) {
-            card.style.display = ""; 
-        } else {
-            card.style.display = "none"; 
-        }
-    }
+  const input = document.getElementById('general-search');
+  if (!input) return;
+  input.dispatchEvent(new Event('input', { bubbles:true }));
 }

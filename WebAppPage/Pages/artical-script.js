@@ -1,269 +1,124 @@
-/* Madkhal article formatter — Markdown + automatic legacy link buttons. */
-(function () {
+/* Portal PWA — article reader using the shared Google Sheets feed and formatter. */
+document.addEventListener('DOMContentLoaded', async () => {
   'use strict';
-  const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[char]);
+  const root = document.getElementById('articleContent');
+  if (!root) return;
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
+  const idx = params.get('idx');
+  const formatter = window.PortalArticleFormatter;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const dateText = value => {
+    const date = new Date(value);
+    return value && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('ar-SA-u-ca-gregory', { weekday:'long', year:'numeric', month:'long', day:'numeric' }) : String(value || '');
+  };
+  const articleUrl = article => `article.html?id=${encodeURIComponent(article.id)}&idx=${encodeURIComponent(article.index)}`;
+  const summary = body => (formatter?.plainText(body) || '').slice(0, 165);
+  const readingLabel = body => { const n = formatter?.readingMinutes(body) || 1; return n === 1 ? 'دقيقة قراءة' : n === 2 ? 'دقيقتان قراءة' : n >= 3 && n <= 10 ? `${n} دقائق قراءة` : `${n} دقيقة قراءة`; };
 
-  const DEFAULT_LINK_LABEL = 'اضغط للتفاصيل';
-  const linkRegex = /\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)/g;
-
-  function safeUrl(raw) {
-    try {
-      const url = new URL(raw);
-      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
-    } catch (_) { return null; }
+  function meta(name, content, property = false) {
+    if (!content) return;
+    const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
+    let node = document.head.querySelector(selector);
+    if (!node) { node = document.createElement('meta'); node.setAttribute(property ? 'property' : 'name', name); document.head.append(node); }
+    node.content = content;
   }
 
-  function formatBold(text) {
-    return escapeHTML(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  function showError(message) {
+    root.innerHTML = `<div class="blog-empty-state"><h2>عذراً</h2><p>${esc(message)}</p><a href="news.html">العودة للمدونة</a></div>`;
   }
 
-  function inline(raw) {
-    const source = String(raw);
-    const output = [];
-    let index = 0;
-    linkRegex.lastIndex = 0;
-    for (const match of source.matchAll(linkRegex)) {
-      const start = match.index;
-      output.push(formatBold(source.slice(index, start)));
-      const markdown = match[2] !== undefined;
-      const linkText = markdown ? match[1].trim() : '';
-      let rawUrl = markdown ? match[2] : match[3];
-      let trailing = '';
-      if (!markdown) {
-        // Preserve punctuation following standalone URLs.
-        const cleaned = rawUrl.replace(/[.,،؛!?؟]+$/, '');
-        trailing = rawUrl.slice(cleaned.length);
-        rawUrl = cleaned;
-      }
-      const url = safeUrl(rawUrl);
-      if (url) {
-        output.push(`<a class="inline-action-btn madkhal-link-button" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span> ${formatBold(linkText || DEFAULT_LINK_LABEL)}</a>${escapeHTML(trailing)}`);
-      } else {
-        output.push(formatBold(match[0]));
-      }
-      index = start + match[0].length;
-    }
-    output.push(formatBold(source.slice(index)));
-    return output.join('');
+  function sourcesMarkup(value) {
+    const sources = formatter?.parseSources(value) || [];
+    if (!sources.length) return '';
+    return `<section class="article-sources" aria-labelledby="appSourcesTitle"><h2 id="appSourcesTitle">المصادر</h2><ul>${sources.map(source => `<li><a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span>${esc(source.label)}</a></li>`).join('')}</ul></section>`;
   }
 
-  function formatArticle(value) {
-    const lines = String(value ?? '').replace(/\r\n?/g, '\n').split('\n');
-    const result = [];
-    let paragraph = [], list = [], listType = null;
-    const flushParagraph = () => {
-      if (paragraph.length) {
-        result.push(`<p>${paragraph.map(inline).join('<br>')}</p>`);
-        paragraph = [];
-      }
+  function updateSEO(article, cover) {
+    const description = summary(article.body) || article.title;
+    const canonical = `${location.origin}${location.pathname}?id=${encodeURIComponent(article.id)}`;
+    document.title = `${article.title} | مدونة مدخل`;
+    meta('description', description);
+    meta('og:type', 'article', true);
+    meta('og:title', article.title, true);
+    meta('og:description', description, true);
+    meta('og:url', canonical, true);
+    if (cover) meta('og:image', cover, true);
+    meta('twitter:card', cover ? 'summary_large_image' : 'summary');
+    let link = document.head.querySelector('link[rel="canonical"]');
+    if (!link) { link = document.createElement('link'); link.rel = 'canonical'; document.head.append(link); }
+    link.href = canonical;
+    document.getElementById('appArticleSchema')?.remove();
+    const schema = document.createElement('script');
+    schema.id = 'appArticleSchema'; schema.type = 'application/ld+json';
+    schema.textContent = JSON.stringify({ '@context':'https://schema.org', '@type':'BlogPosting', headline:article.title, description, image:cover ? [cover] : undefined, datePublished:article.date && !Number.isNaN(new Date(article.date).getTime()) ? new Date(article.date).toISOString() : undefined, author:{ '@type':'Person', name:article.author || 'مدخل' }, publisher:{ '@type':'Organization', name:'مدخل', url:'https://juportal.online/' }, mainEntityOfPage:canonical });
+    document.head.append(schema);
+  }
+
+  function bindReader(article) {
+    const progress = document.getElementById('appReadingProgress');
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const body = root.querySelector('.article-body');
+      if (!body || !progress) return;
+      const rect = body.getBoundingClientRect();
+      const total = body.offsetHeight - innerHeight * .55;
+      const passed = Math.max(0, Math.min(total, -rect.top + innerHeight * .35));
+      const percent = total > 0 ? Math.round(passed / total * 100) : 100;
+      progress.style.width = `${percent}%`;
+      progress.parentElement?.setAttribute('aria-valuenow', String(percent));
     };
-    const flushList = () => {
-      if (list.length) {
-        result.push(`<${listType}>${list.map(item => `<li>${inline(item)}</li>`).join('')}</${listType}>`);
-        list = [];
-        listType = null;
-      }
-    };
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed) { flushParagraph(); flushList(); continue; }
-      const heading = trimmed.match(/^(#{2,3})\s+(.+)$/);
-      const bullet = trimmed.match(/^[-*]\s+(.+)$/);
-      const numbered = trimmed.match(/^\d+[.)]\s+(.+)$/);
-      if (heading) {
-        flushParagraph(); flushList();
-        result.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`);
-      } else if (bullet || numbered) {
-        flushParagraph();
-        const type = bullet ? 'ul' : 'ol';
-        if (listType && listType !== type) flushList();
-        listType = type;
-        list.push((bullet || numbered)[1]);
-      } else {
-        flushList(); paragraph.push(trimmed);
-      }
-    }
-    flushParagraph(); flushList();
-    return result.join('\n');
+    const requestUpdate = () => { if (!frame) frame = requestAnimationFrame(update); };
+    addEventListener('scroll', requestUpdate, { passive:true });
+    addEventListener('resize', requestUpdate, { passive:true });
+    update();
+
+    root.querySelectorAll('[data-preview-image]').forEach(button => button.addEventListener('click', () => {
+      formatter.previewImage(button.dataset.previewImage, button.querySelector('img')?.alt || '');
+    }));
+    root.querySelectorAll('.article-body img').forEach(img => img.addEventListener('error', () => img.closest('figure')?.remove(), { once:true }));
+    root.querySelector('.app-article-share')?.addEventListener('click', async () => {
+      const status = root.querySelector('.app-share-status');
+      try {
+        if (navigator.share) await navigator.share({ title:article.title, text:`${article.title} | مدونة مدخل`, url:location.href });
+        else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(location.href); status.textContent = 'تم نسخ رابط المقالة.'; status.hidden = false; }
+        else { status.textContent = 'انسخ رابط المقالة من شريط العنوان.'; status.hidden = false; }
+      } catch (error) { if (error?.name !== 'AbortError') { status.textContent = 'تعذرت المشاركة. انسخ الرابط من شريط العنوان.'; status.hidden = false; } }
+    });
   }
 
-  // Inject once so the buttons work even when older article pages don't import new CSS.
-  if (!document.getElementById('madkhal-link-button-style')) {
-    const style = document.createElement('style');
-    style.id = 'madkhal-link-button-style';
-    style.textContent = `
-      .article-body a.madkhal-link-button, #articleBody a.madkhal-link-button {
-        display: inline-flex; align-items: center; gap: .45em;
-        max-width: 100%; vertical-align: middle; text-align: center;
-        padding: .65em 1.15em; margin: .25em .1em;
-        border-radius: 11px; text-decoration: none;
-        background: var(--primary-color, #1769aa); color: white;
-        font-weight: 800; line-height: 1.5; overflow-wrap: anywhere;
-        transition: filter .15s ease, transform .15s ease;
-      }
-      .article-body a.madkhal-link-button:hover, #articleBody a.madkhal-link-button:hover {
-        filter: brightness(1.14); transform: translateY(-1px);
-      }
+  try {
+    if (!id && idx === null) { showError('ما وصلنا رابط المقالة.'); return; }
+    if (!window.PortalNews?.fetch) throw new Error('PortalNews data layer unavailable');
+    const articles = await window.PortalNews.fetch();
+    if (!Array.isArray(articles)) throw new Error('Unable to load feed');
+    const article = articles.find(item => String(item.id) === String(id)) || (idx !== null ? articles.find(item => String(item.index) === String(idx)) : null);
+    if (!article) { showError('المقالة غير موجودة أو ربما تم حذفها.'); return; }
+
+    const cover = formatter?.safeUrl(article.cover) || '';
+    const body = formatter?.format(article.body) || '';
+    let related = articles.filter(item => item.id !== article.id && article.tag && item.tag === article.tag);
+    if (related.length < 3) related = related.concat(articles.filter(item => item.id !== article.id && !related.some(match => match.id === item.id)));
+    related = related.slice(0, 3);
+    updateSEO(article, cover);
+
+    root.innerHTML = `
+      <div class="app-reading-progress" role="progressbar" aria-label="تقدم القراءة" aria-valuemin="0" aria-valuemax="100"><span id="appReadingProgress"></span></div>
+      <article class="app-article-sheet">
+        <header class="app-article-heading"><div class="article-meta"><span class="article-badge">${esc(article.tag || 'مقالات')}</span><span>${esc(dateText(article.date))}</span><span>◷ ${readingLabel(article.body)}</span></div>
+          <h1>${esc(article.title)}</h1><div class="app-article-byline"><button type="button" class="app-article-share editorial-share" aria-label="مشاركة المقالة" title="مشاركة المقالة"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></div><p class="app-share-status" role="status" hidden></p>
+        </header>
+        ${cover ? `<figure class="app-article-cover"><button type="button" data-preview-image="${esc(cover)}"><img src="${esc(cover)}" alt="${esc(article.title)}"></button></figure>` : ''}
+        <div class="article-body">${body || '<p>لا يوجد محتوى لهذه المقالة حالياً.</p>'}</div>
+        ${sourcesMarkup(article.sources)}
+        <footer class="editorial-author"><span>دوّن بواسطة <strong>${esc(article.author || 'مدخل')}</strong></span></footer>
+      </article>
+      ${related.length ? `<section class="app-related-articles"><h2>قد يهمك أيضاً</h2>${related.map(item => `<a href="${articleUrl(item)}"><small>${esc(item.tag || 'مقالات')}</small><strong>${esc(item.title)}</strong><span>${readingLabel(item.body)} ↗</span></a>`).join('')}</section>` : ''}
     `;
-    document.head.append(style);
+    bindReader(article);
+  } catch (error) {
+    console.error('PWA article load failed:', error);
+    showError('تعذّر تحميل المقالة حالياً. تأكد من اتصالك بالإنترنت وحاول مرة ثانية.');
   }
-  window.MadkhalArticleFormatter = { format: formatArticle };
-})();
-
-const MadkhalArticleFormatter = window.MadkhalArticleFormatter;
-
-
-document.addEventListener("DOMContentLoaded", () => {
-    const articleContainer = document.getElementById('articleContent');
-    const urlParams = new URLSearchParams(window.location.search);
-    const articleId = urlParams.get('id');
-
-    const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSuoxkfsi2A0UA8P5C95MDgzfhsKWhGPscPmGmNsj7JGZESTOCSSik8yN8CfoUdnCT8exkcIAp7uZJt/pub?gid=695451602&single=true&output=csv';
-
-    function parseCSV(text) {
-        const rows = [];
-        const re = /("(?:[^"]|"")*"|[^,\r\n]*)(,|\r?\n|$)/g;
-        let row = [];
-        let match;
-        while ((match = re.exec(text)) !== null) {
-            let val = match[1];
-            if (val.startsWith('"') && val.endsWith('"')) {
-                val = val.slice(1, -1).replace(/""/g, '"');
-            }
-            row.push(val.trim());
-            if (match[2] !== ',') {
-                rows.push(row);
-                row = [];
-                if (match[2] === '') break;
-            }
-        }
-        if (!rows.length) return [];
-        const headers = rows[0].map(h => h.toLowerCase().trim());
-        return rows.slice(1).filter(r => r.some(c => c.trim())).map(r => {
-            const obj = {};
-            headers.forEach((h, i) => { obj[h] = (r[i] || '').trim(); });
-            return obj;
-        });
-    }
-
-    async function loadArticle() {
-        if (!articleId) {
-            showError("الخبر غير موجود (لم يتم تمرير المعرف)");
-            return;
-        }
-
-        try {
-            const res = await fetch(CSV_URL, { cache: 'no-cache' });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const text = await res.text();
-            const rows = parseCSV(text);
-
-            const articles = rows
-                .filter(r => r.title || r['العنوان'])
-                .map((r, i) => ({
-                    id: r.id || r['id'] || String(i),
-                    title: r.title || r['العنوان'] || '',
-                    author: r.author || r['الكاتب'] || 'مَدخل',
-                    date: r.date || r['التاريخ'] || '',
-                    category: r.tag || r['التاق'] || r['الوسم'] || 'خبر',
-                    content: r.body || r['الخبر'] || r['المحتوى'] || '',
-                    image: r.cover || r['الصورة'] || '',
-                })).reverse();
-
-            const article = articles.find(a => a.id === articleId);
-
-            if (!article) {
-                showError("الخبر غير موجود. ربما تم حذفه.");
-                return;
-            }
-
-            renderArticle(article);
-
-        } catch (err) {
-            console.error('Error fetching article:', err);
-            showError("خطأ في الاتصال بقاعدة البيانات.");
-        }
-    }
-
-function showError(msg) {
-        articleContainer.innerHTML = `
-            <div style="text-align:center; margin-top:50px;">
-                <i class="fi fi-rr-sad" style="font-size:50px; color:#ccc;"></i>
-                <h3>عذراً</h3>
-                <p>${msg}</p>
-                <a href="news.html" style="color:var(--primary-color);">العودة للأخبار</a>
-            </div>
-        `;
-    }
-
-    function renderArticle(article) {
-        const dateObj = new Date(article.date);
-        let dateString = article.date; 
-        if (!isNaN(dateObj)) {
-            dateString = dateObj.toLocaleDateString('ar-SA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-        }
-
-        const formattedContent = MadkhalArticleFormatter.format(article.content);
-        const escapeHTML = text => String(text ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        const safeImage = (article.image || '').trim();
-        const imageURL = /^https?:\/\//i.test(safeImage) ? safeImage : '';
-
-        const imgSrc = imageURL || 'https://via.placeholder.com/800x400/1a60bb/ffffff?text=خبر+جديد';
-
-        articleContainer.innerHTML = `
-            <span class="article-meta">
-                <span class="article-badge">${escapeHTML(article.category)}</span>
-                <span>📅 ${escapeHTML(dateString)}</span>
-            </span>
-            <h1 style="font-size: 22px; font-weight: 800; margin: 10px 0 20px; color: var(--text-dark);">${escapeHTML(article.title)}</h1>
-            <img src="${escapeHTML(imgSrc)}" class="article-main-image" alt="${escapeHTML(article.title)}">
-            <div class="article-body">
-                ${formattedContent}
-            </div>
-            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border-color); color: var(--text-light); font-size: 12px;">
-                ✍️ بكتابة: ${escapeHTML(article.author)}
-            </div>
-        `;
-
-        setupImagePreview(); // هنا يتم الاستدعاء بشكل صحيح بعد طباعة المحتوى
-    }
-
-    // دالة تفعيل معاينة الصور
-    function setupImagePreview() {
-        // إنشاء نافذة المعاينة إذا لم تكن موجودة
-        let modal = document.getElementById('image-preview-modal');
-        if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'image-preview-modal';
-            modal.className = 'img-preview-overlay';
-            modal.innerHTML = `
-                <div class="img-preview-close">&times;</div>
-                <img class="img-preview-content" id="preview-img">
-            `;
-            document.body.appendChild(modal);
-
-            // إغلاق النافذة عند الضغط عليها أو على زر الإغلاق
-            modal.addEventListener('click', (e) => {
-                if (e.target !== document.getElementById('preview-img')) {
-                    modal.classList.remove('show');
-                }
-            });
-        }
-
-        const previewImg = document.getElementById('preview-img');
-        // استهداف صورة الغلاف والصور داخل نص الخبر
-        const images = document.querySelectorAll('.article-main-image, .article-body img');
-        
-        images.forEach(img => {
-            img.addEventListener('click', () => {
-                previewImg.src = img.src;
-                modal.classList.add('show');
-            });
-        });
-    }
-
-    // تشغيل الجلب
-    loadArticle();
 });
