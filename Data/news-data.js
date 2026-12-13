@@ -1,4 +1,4 @@
-/* Shared published Google Sheets CSV feed for the website only. */
+/* Shared published Google Sheets CSV feed for Portal website and PWA. */
 window.PortalNews = (() => {
 const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vSuoxkfsi2A0UA8P5C95MDgzfhsKWhGPscPmGmNsj7JGZESTOCSSik8yN8CfoUdnCT8exkcIAp7uZJt/pub?gid=695451602&single=true&output=csv';
 const KEY='portal-news-cache-v2';let cached=false,inFlight=null;
@@ -10,7 +10,7 @@ function parseCSV(text){
  const headers=rows.shift().map(h=>h.toLowerCase().trim());if(!headers.includes('title')&&!headers.includes('العنوان'))throw new Error('Unexpected feed columns');
  return rows.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||''])));
 }
-function mapRows(rows){return rows.filter(r=>r.title||r['العنوان']).map((r,i)=>({id:r.id||String(i),index:i,title:r.title||r['العنوان'],author:r.author||r['الكاتب']||'مَدخل',date:r.date||r['التاريخ']||'',tag:r.tag||r['التاق']||r['الوسم']||'',body:r.body||r['الخبر']||r['المحتوى']||'',cover:r.cover||r['الصورة']||''})).reverse()}
+function mapRows(rows){return rows.filter(r=>r.title||r['العنوان']).map((r,i)=>({id:r.id||String(i),index:i,title:r.title||r['العنوان'],author:r.author||r['الكاتب']||'مَدخل',date:r.date||r['التاريخ']||'',tag:r.tag||r['التصنيف']||r['التاق']||r['الوسم']||r['category']||'',body:r.body||r['الخبر']||r['المحتوى']||'',cover:r.cover||r['الصورة']||'',sources:r.sources||r['المصادر']||''})).reverse()}
 async function load(){cached=false;let error;for(let attempt=0;attempt<2;attempt++){
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),6500);
  try{const response=await fetch(CSV_URL,{signal:controller.signal,credentials:'omit',redirect:'follow',cache:attempt?'reload':'default'});if(!response.ok)throw new Error(`HTTP ${response.status}`);const text=await response.text();if(/^\s*</.test(text)||!text.trim())throw new Error('Expected CSV');const articles=mapRows(parseCSV(text));try{localStorage.setItem(KEY,JSON.stringify({time:Date.now(),articles}))}catch(_){}return articles;}catch(e){error=e}finally{clearTimeout(timeout)}
