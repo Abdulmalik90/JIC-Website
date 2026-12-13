@@ -73,7 +73,7 @@
   function renderFilters() {
     const filters = document.getElementById('tagFilters');
     if (!filters) return;
-    const tags = window.PortalNews.categories(articles);
+    const tags = [...new Set(articles.map(a => String(a.tag || '').trim()).filter(Boolean))];
     const options = ['all', ...tags];
     if (!options.includes(activeTag)) activeTag = 'all';
     filters.replaceChildren();
@@ -90,7 +90,7 @@
   function renderGrid() {
     const query = (document.getElementById('searchInput')?.value || '').trim().toLocaleLowerCase('ar');
     const filtered = articles.filter(a => {
-      const tagMatch = activeTag === 'all' || String(a.tag || '').trim() === activeTag;
+      const tagMatch = activeTag === 'all' || String(a.tag || '') === activeTag;
       const haystack = `${a.title} ${a.author} ${a.body} ${a.tag}`.toLocaleLowerCase('ar');
       return tagMatch && haystack.includes(query);
     });
@@ -180,14 +180,13 @@
         <header class="article-heading">
           <div class="news-meta"><span class="news-tag">${esc(article.tag || 'مقالات')}</span><span>${esc(dateText(article.date))}</span><span class="reading-time">◷ ${readingLabel(article.body)}</span></div>
           <h1>${esc(article.title)}</h1>
-          <div class="article-byline"><button type="button" class="share-article editorial-share" aria-label="مشاركة المقالة" title="مشاركة المقالة"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></div>
+          <div class="article-byline"><span>دوّن بواسطة <strong>${esc(article.author || 'مدخل')}</strong></span><button type="button" class="share-article editorial-share" aria-label="مشاركة المقالة" title="مشاركة المقالة"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></div>
           <p class="share-status" role="status" hidden></p>
           ${PortalNews.isCached() ? '<p class="cache-message">تعذّر الاتصال · تعرض الآن نسخة محفوظة.</p>' : ''}
         </header>
         ${cover ? `<figure class="article-figure"><button type="button" class="poster-button" data-preview-image="${esc(cover)}" aria-label="تكبير صورة الغلاف"><img src="${esc(cover)}" alt="${esc(article.title)}" decoding="async"><span class="cover-fallback" hidden>تعذر تحميل الصورة</span></button><figcaption>اضغط على الصورة لمعاينتها</figcaption></figure>` : ''}
         <div class="article-body">${body || '<p>لا يوجد محتوى لهذه المقالة حالياً.</p>'}</div>
         ${sources}
-        <footer class="editorial-author"><span>دوّن بواسطة <strong>${esc(article.author || 'مدخل')}</strong></span></footer>
       </article>
       ${related}
       <nav class="article-nav" aria-label="التنقل بين المقالات">${index > 0 ? `<a href="${urlFor(articles[index - 1])}"><small>← المقالة الأحدث</small><strong>${esc(articles[index - 1].title)}</strong></a>` : ''}${index >= 0 && index < articles.length - 1 ? `<a href="${urlFor(articles[index + 1])}"><small>المقالة الأقدم →</small><strong>${esc(articles[index + 1].title)}</strong></a>` : ''}</nav>
