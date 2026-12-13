@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderFilters() {
     if (!filters) return;
-    const tags = window.PortalNews.categories(allArticles);
+    const tags = [...new Set(allArticles.map(article => String(article.tag || '').trim()).filter(Boolean))];
     const options = ['all', ...tags];
     if (!options.includes(activeTag)) activeTag = 'all';
     filters.replaceChildren();
@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!newsGrid) return;
     const query = (searchInput?.value || '').trim().toLocaleLowerCase('ar');
     const filtered = allArticles.filter(article => {
-      const matchesTag = activeTag === 'all' || String(article.tag || '').trim() === activeTag;
+      const matchesTag = activeTag === 'all' || String(article.tag || '') === activeTag;
       const haystack = `${article.title} ${article.body} ${article.author} ${article.tag}`.toLocaleLowerCase('ar');
       return matchesTag && haystack.includes(query);
     });

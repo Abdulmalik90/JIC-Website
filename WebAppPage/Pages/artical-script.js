@@ -107,12 +107,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="app-reading-progress" role="progressbar" aria-label="تقدم القراءة" aria-valuemin="0" aria-valuemax="100"><span id="appReadingProgress"></span></div>
       <article class="app-article-sheet">
         <header class="app-article-heading"><div class="article-meta"><span class="article-badge">${esc(article.tag || 'مقالات')}</span><span>${esc(dateText(article.date))}</span><span>◷ ${readingLabel(article.body)}</span></div>
-          <h1>${esc(article.title)}</h1><div class="app-article-byline"><button type="button" class="app-article-share editorial-share" aria-label="مشاركة المقالة" title="مشاركة المقالة"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></div><p class="app-share-status" role="status" hidden></p>
+          <h1>${esc(article.title)}</h1><div class="app-article-byline"><span>دوّن بواسطة <strong>${esc(article.author || 'مدخل')}</strong></span><button type="button" class="app-article-share editorial-share" aria-label="مشاركة المقالة" title="مشاركة المقالة"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></button></div><p class="app-share-status" role="status" hidden></p>
         </header>
         ${cover ? `<figure class="app-article-cover"><button type="button" data-preview-image="${esc(cover)}"><img src="${esc(cover)}" alt="${esc(article.title)}"></button></figure>` : ''}
         <div class="article-body">${body || '<p>لا يوجد محتوى لهذه المقالة حالياً.</p>'}</div>
         ${sourcesMarkup(article.sources)}
-        <footer class="editorial-author"><span>دوّن بواسطة <strong>${esc(article.author || 'مدخل')}</strong></span></footer>
       </article>
       ${related.length ? `<section class="app-related-articles"><h2>قد يهمك أيضاً</h2>${related.map(item => `<a href="${articleUrl(item)}"><small>${esc(item.tag || 'مقالات')}</small><strong>${esc(item.title)}</strong><span>${readingLabel(item.body)} ↗</span></a>`).join('')}</section>` : ''}
     `;
