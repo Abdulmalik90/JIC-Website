@@ -15,16 +15,16 @@ if (document.documentElement.classList.contains("portal-home")) {
    ══════════════════════════════════════════════════════════ */
 async function renderNews() {
  const track=document.getElementById('news-track'); if(!track)return;
- const status=document.createElement('p'); status.className='feed-status'; status.setAttribute('role','status'); status.textContent='جاري تحميل الأخبار…'; track.replaceChildren(status);
+ const status=document.createElement('p'); status.className='feed-status'; status.setAttribute('role','status'); status.textContent='جاري تحميل المدونة…'; track.replaceChildren(status);
  const data=await PortalNews.fetch(); track.replaceChildren();
- if(!data || !data.length){status.textContent=data?'لا توجد أخبار حالياً':'تعذّر تحميل الأخبار. '; if(!data){const retry=document.createElement('button');retry.textContent='إعادة المحاولة';retry.onclick=renderNews;status.append(retry);}track.append(status);track.dispatchEvent(new Event('feedchange'));return;}
+ if(!data || !data.length){status.textContent=data?'ما فيه مقالات منشورة حالياً':'تعذّر تحميل المدونة. '; if(!data){const retry=document.createElement('button');retry.textContent='إعادة المحاولة';retry.onclick=renderNews;status.append(retry);}track.append(status);track.dispatchEvent(new Event('feedchange'));return;}
  for(const article of data.slice(0,6)){
- const card=document.createElement('a');card.className='card-horizontal news-entry';card.href='./Updates/article.html?id='+encodeURIComponent(article.id)+'&idx='+article.index;
+ const card=document.createElement('a');card.className='card-horizontal news-entry';card.href='./Updates/article.html?id='+encodeURIComponent(article.id)+'&idx='+encodeURIComponent(article.index);
  const fallback=()=>{const e=document.createElement('div');e.className='card-news-img news-placeholder';e.textContent='مدخل';return e;};
  let cover; try{const u=new URL(article.cover);if(['https:','http:'].includes(u.protocol))cover=u.href;}catch(e){}
  if(cover){const img=document.createElement('img');img.className='card-news-img';img.src=cover;img.alt='';img.loading='lazy';img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
- const copy=document.createElement('div');copy.className='news-copy'; for(const [tag,cls,value] of [['span','news-item__tag',article.tag||'خبر'],['h3','tool-card__title',article.title],['p','tool-card__body',article.body.slice(0,75)+(article.body.length>75?'…':'')],['p','news-item__meta',article.date]]){const e=document.createElement(tag);e.className=cls;e.textContent=value;copy.append(e);}card.append(copy);track.append(card);
- } if(PortalNews.isCached()){const note=document.createElement('p');note.className='feed-status cached-note';note.textContent='آخر أخبار محفوظة · تعذّر الاتصال';track.prepend(note);} track.dispatchEvent(new Event('feedchange'));
+ const copy=document.createElement('div');copy.className='news-copy'; const excerpt=window.PortalArticleFormatter?.plainText(article.body)||article.body||''; for(const [tag,cls,value] of [['span','news-item__tag',article.tag||'مقالات'],['h3','tool-card__title',article.title],['p','tool-card__body',excerpt.slice(0,90)+(excerpt.length>90?'…':'')],['p','news-item__meta',article.date]]){const e=document.createElement(tag);e.className=cls;e.textContent=value;copy.append(e);}card.append(copy);track.append(card);
+ } if(PortalNews.isCached()){const note=document.createElement('p');note.className='feed-status cached-note';note.textContent='آخر نسخة من المدونة محفوظة · تعذّر الاتصال';track.prepend(note);} track.dispatchEvent(new Event('feedchange'));
 }
 
 /* ══════════════════════════════════════════════════════════
