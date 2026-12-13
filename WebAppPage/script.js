@@ -51,121 +51,102 @@ document.addEventListener("DOMContentLoaded", () => {
 document.addEventListener("DOMContentLoaded", () => {
     console.log("🚀 Script.js: جاري تشغيل نظام الأخبار من الفورم...");
 
-    const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSuoxkfsi2A0UA8P5C95MDgzfhsKWhGPscPmGmNsj7JGZESTOCSSik8yN8CfoUdnCT8exkcIAp7uZJt/pub?gid=695451602&single=true&output=csv';
-
-    // 1. دالة تحليل الـ CSV (نفس المستخدمة في صفحة الأخبار)
-    function parseCSV(text) {
-        const rows = [];
-        const re = /("(?:[^"]|"")*"|[^,\r\n]*)(,|\r?\n|$)/g;
-        let row = [];
-        let match;
-        while ((match = re.exec(text)) !== null) {
-            let val = match[1];
-            if (val.startsWith('"') && val.endsWith('"')) {
-                val = val.slice(1, -1).replace(/""/g, '"');
-            }
-            row.push(val.trim());
-            if (match[2] !== ',') {
-                rows.push(row);
-                row = [];
-                if (match[2] === '') break;
-            }
-        }
-        if (!rows.length) return [];
-        const headers = rows[0].map(h => h.toLowerCase().trim());
-        return rows.slice(1).filter(r => r.some(c => c.trim())).map(r => {
-            const obj = {};
-            headers.forEach((h, i) => { obj[h] = (r[i] || '').trim(); });
-            return obj;
-        });
-    }
-
-    // 2. دالة جلب وعرض الأخبار
+    // Shared feed: use the same PortalNews loader as the website.
     async function renderNews() {
         const newsContainer = document.getElementById('news');
         if (!newsContainer) return;
-
-        // إظهار أنميشن التحميل
-        newsContainer.innerHTML = '<div style="width: 100%; text-align: center; padding: 20px; color: var(--text-light);"><i class="fi fi-rr-spinner-alt" style="animation: spin 1s linear infinite; font-size: 24px;"></i></div>';
+        newsContainer.innerHTML = '<div style="width:100%;text-align:center;padding:20px;color:var(--text-light)"><i class="fi fi-rr-spinner-alt" style="animation:spin 1s linear infinite;font-size:24px"></i></div>';
 
         try {
-            // جلب البيانات من قوقل شيت
-            const res = await fetch(CSV_URL, { cache: 'no-cache' });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const text = await res.text();
-            const rows = parseCSV(text);
+            if (!window.PortalNews?.fetch) throw new Error('PortalNews data layer unavailable');
+            const articles = await window.PortalNews.fetch();
+            if (!Array.isArray(articles)) throw new Error('Published Google Sheets feed unavailable');
+            newsContainer.replaceChildren();
 
-            // تصفية وتجهيز البيانات
-            const articles = rows
-                .filter(r => r.title || r['العنوان'])
-                .map((r, i) => ({
-                    id: r.id || r['id'] || String(i),
-                    title: r.title || r['العنوان'] || 'بدون عنوان',
-                    author: r.author || r['الكاتب'] || 'مَدخل',
-                    date: r.date || r['التاريخ'] || '',
-                    category: r.tag || r['التاق'] || r['الوسم'] || 'خبر',
-                    image: r.cover || r['الصورة'] || 'https://via.placeholder.com/400x200/1a60bb/ffffff?text=خبر+جديد'
-                })).reverse(); // الأحدث يظهر أولاً
-
-            newsContainer.innerHTML = ''; // تنظيف الحاوية بعد التحميل
+            if (!articles.length) {
+                const empty = document.createElement('p');
+                empty.className = 'feed-status';
+                empty.textContent = 'ما فيه مقالات منشورة حالياً.';
+                newsContainer.append(empty);
+                return;
+            }
 
             articles.forEach((article, index) => {
-                // --------------------------------------------------------
-                // كرت الخبر (نفس التصميم القديم بالضبط)
-                // --------------------------------------------------------
-                let dateString = article.date;
-                const dateObj = new Date(article.date);
-                if (!isNaN(dateObj)) {
-                    dateString = dateObj.toLocaleDateString('en-GB'); 
-                }
-
                 const card = document.createElement('a');
                 card.className = 'news-card';
-                // توجيه الطالب لقراءة الخبر كامل، عدل المسار إذا اختلف
-                card.href = `./Pages/article.html?id=${encodeURIComponent(article.id)}`; 
-                
-                card.innerHTML = `
-                    <div class="news-category">${article.category}</div>
-                    <img src="${article.image}" alt="${article.title}" class="news-card-img" loading="lazy" onerror="this.src='https://via.placeholder.com/400x200/1a60bb/ffffff?text=خبر+جديد'">
-                    <div class="news-card-content">
-                        <h3 class="news-card-title">${article.title}</h3>
-                        <div class="news-card-date">
-                            📅 ${dateString} • ${article.author}
-                        </div>
-                    </div>
-                `;
+                card.href = `./Pages/article.html?id=${encodeURIComponent(article.id)}&idx=${encodeURIComponent(article.index)}`;
 
-                newsContainer.appendChild(card);
+                const category = document.createElement('div');
+                category.className = 'news-category';
+                category.textContent = article.tag || 'مقالات';
 
-                // --------------------------------------------------------
-                // حقن الإعلانات (نفس نظامك القديم بدون أي تغيير)
-                // --------------------------------------------------------
-                if ((index + 1) % 2 === 0) {
-                    if (window.AdsManager) {
-                        const ad = window.AdsManager.getAd('news_feed');
-                        
-                        if (ad) {
-                            const adCard = document.createElement('a');
-                            adCard.className = 'news-card ad-unit dynamic-ad-unit'; 
-                            adCard.href = ad.link;
-                            adCard.target = "_blank";
-                            adCard.style.cssText = "position: relative; overflow: hidden; display: block; border-radius:22px";
+                const imageUrl = window.PortalArticleFormatter?.safeUrl(article.cover) || '';
+                if (imageUrl) {
+                    const image = document.createElement('img');
+                    image.src = imageUrl;
+                    image.alt = article.title || 'غلاف المقالة';
+                    image.className = 'news-card-img';
+                    image.loading = 'lazy';
+                    image.decoding = 'async';
+                    image.addEventListener('error', () => image.remove(), { once:true });
+                    card.append(category, image);
+                } else {
+                    const placeholder = document.createElement('div');
+                    placeholder.className = 'news-card-img news-cover-placeholder';
+                    placeholder.textContent = 'مدونة مدخل';
+                    card.append(category, placeholder);
+                }
 
-                            adCard.innerHTML = `
-                                <span style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 4px; z-index: 2;">إعلان</span>
-                                <img class="dynamic-ad-img" src="${ad.image}" alt="${ad.client}"
-                                     style="width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.5s ease;" />
-                            `;
-                            
-                            newsContainer.appendChild(adCard);
-                        }
+                const content = document.createElement('div');
+                content.className = 'news-card-content';
+                const title = document.createElement('h3');
+                title.className = 'news-card-title';
+                title.textContent = article.title || 'بدون عنوان';
+                const meta = document.createElement('div');
+                meta.className = 'news-card-date';
+                const date = new Date(article.date);
+                const dateLabel = article.date && !Number.isNaN(date.getTime())
+                    ? date.toLocaleDateString('ar-SA-u-ca-gregory', { year:'numeric', month:'short', day:'numeric' })
+                    : article.date || '';
+                const minutes = window.PortalArticleFormatter?.readingMinutes(article.body) || 1;
+                meta.textContent = `${dateLabel} · ${minutes} دقائق قراءة`;
+                content.append(title, meta);
+                card.append(content);
+                newsContainer.append(card);
+
+                // Keep the existing ad placement: one ad after every two articles.
+                if ((index + 1) % 2 === 0 && window.AdsManager) {
+                    const ad = window.AdsManager.getAd('news_feed');
+                    if (ad) {
+                        const adCard = document.createElement('a');
+                        adCard.className = 'news-card ad-unit dynamic-ad-unit';
+                        adCard.href = ad.link;
+                        adCard.target = '_blank';
+                        adCard.rel = 'noopener noreferrer';
+                        adCard.style.cssText = 'position:relative;overflow:hidden;display:block;border-radius:22px';
+                        const badge = document.createElement('span');
+                        badge.textContent = 'إعلان';
+                        badge.style.cssText = 'position:absolute;top:10px;right:10px;background:rgba(0,0,0,.7);color:#fff;font-size:10px;padding:2px 8px;border-radius:4px;z-index:2';
+                        const adImage = document.createElement('img');
+                        adImage.className = 'dynamic-ad-img';
+                        adImage.src = ad.image;
+                        adImage.alt = ad.client || 'إعلان';
+                        adImage.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;transition:opacity .5s ease';
+                        adCard.append(badge, adImage);
+                        newsContainer.append(adCard);
                     }
                 }
             });
 
+            if (window.PortalNews.isCached()) {
+                const note = document.createElement('p');
+                note.className = 'feed-status cached-note';
+                note.textContent = 'تعذّر الاتصال · تعرض آخر نسخة محفوظة.';
+                newsContainer.prepend(note);
+            }
         } catch (err) {
-            console.error("News fetch error:", err);
-            newsContainer.innerHTML = '<p style="text-align:center; width:100%; color:#ef4444; font-size: 12px;">تعذر تحميل الأخبار من الخادم.</p>';
+            console.error('Portal home blog feed failed:', err);
+            newsContainer.innerHTML = '<p style="text-align:center;width:100%;color:#ef4444;font-size:12px">تعذّر تحميل المدونة من المصدر.</p>';
         }
     }
 
